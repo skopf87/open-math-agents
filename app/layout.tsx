@@ -13,6 +13,7 @@ import es from "@/data/gen/i18n/es.js?url";
 import zh from "@/data/gen/i18n/zh.js?url";
 import hi from "@/data/gen/i18n/hi.js?url";
 import pt from "@/data/gen/i18n/pt.js?url";
+import de from "@/data/gen/i18n/de.js?url";
 // Newsreader, Inter and JetBrains Mono, self-hosted from app/fonts (the files next/font/google downloaded, same
 // @font-face rules, --font-serif/--font-sans/--font-mono set on :root), plus a 2 KB file per family for ő/ű: with
 // next/font every page fetched Inter's 85 KB latin-ext file for the "ő" of "Erdős" in the footer.
@@ -52,7 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* Before the first paint, so a dark page never flashes white. The same text for everyone: pages stay cacheable. */}
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        {LANGS_ENABLED && <script {...langHead({ fr, es, zh, hi, pt })} />}
+        {LANGS_ENABLED && <script {...langHead({ fr, es, zh, hi, pt, de })} />}
       </head>
       <body>
         <a href="#main" className="skip" {...tx("Skip to content")} />

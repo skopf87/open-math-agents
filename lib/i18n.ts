@@ -26,6 +26,7 @@ export const LANGS = [
   { code: "pt", tag: "pt-BR", name: "Português" },
   { code: "zh", tag: "zh-Hans", name: "中文" },
   { code: "hi", tag: "hi", name: "हिन्दी" },
+  { code: "de", tag: "de", name: "Deutsch" },
 ] as const;
 export type Lang = (typeof LANGS)[number]["code"];
 export const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.code === v);

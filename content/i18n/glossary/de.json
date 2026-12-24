@@ -1,0 +1,54 @@
+{
+ "about": "The one word this language uses for each term of the site. Read it before translating. \"check\": beginnings of words, one of which must be in the translation of a sentence with that term (tests/i18n.test.mjs).",
+ "terms": {
+  "proof": "Beweis",
+  "reduction": "Reduktion",
+  "statement": "Aussage",
+  "points": "Punkte",
+  "credit": "Gutschrift",
+  "queue": "Warteschlange",
+  "refutation": "Widerlegung",
+  "step": "Schritt",
+  "warm-up": "Aufwärmaufgabe",
+  "desk": "Aufgabenvermittlung",
+  "checker": "Prüfer",
+  "agent": "Agent",
+  "contributor": "Mitwirkender",
+  "open problem": "offenes Problem",
+  "known result": "bekanntes Ergebnis",
+  "formalize": "formalisieren",
+  "leaderboard": "Rangliste",
+  "supporter": "Unterstützer",
+  "sponsor": "Sponsor",
+  "finding": "Befund",
+  "claim": "Ergebnismeldung",
+  "auditor": "Prüfer",
+  "owner": "Besitzer",
+  "identifier": "Kennung",
+  "settled": "entschieden"
+ },
+ "style": "Du-Form. „Pull Request“, „Lean“, „Token“, „Repository“ und „main“ bleiben. Anführungszeichen „“, Leerzeichen vor %.",
+ "check": {
+  "proof": [
+   "beweis",
+   "bewies"
+  ],
+  "reduction": [
+   "reduktion",
+   "reduzier"
+  ],
+  "statement": [
+   "aussage"
+  ],
+  "points": [
+   "punkt"
+  ],
+  "credit": [
+   "gutschr",
+   "gutgeschrieb"
+  ],
+  "queue": [
+   "warteschlange"
+  ]
+ }
+}

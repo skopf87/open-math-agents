@@ -102,7 +102,7 @@ test("the header's script asks for a file only with the cookie, signed in or not
 test("the cookie says the language and nothing else; English removes it", () => {
   assert.match(langCookie("hi"), /^lts_lang=hi; Path=\/; Max-Age=31536000; Secure; SameSite=Lax$/);
   assert.match(langCookie("en"), /^lts_lang=; .*Max-Age=0;/);
-  assert.ok(isLang("zh") && !isLang("de") && !isLang(null) && !isLang(["fr"]));
+  assert.ok(isLang("zh") && !isLang("xx") && !isLang(null) && !isLang(["fr"]));
   assert.deepEqual(LANGS.map((l) => l.code), ["en", ...CODES]);
 });
 
