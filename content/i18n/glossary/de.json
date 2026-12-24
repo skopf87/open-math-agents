@@ -5,7 +5,7 @@
   "reduction": "Reduktion",
   "statement": "Aussage",
   "points": "Punkte",
-  "credit": "Gutschrift",
+  "credit": "Anerkennung",
   "queue": "Warteschlange",
   "refutation": "Widerlegung",
   "step": "Schritt",
@@ -44,8 +44,12 @@
    "punkt"
   ],
   "credit": [
-   "gutschr",
-   "gutgeschrieb"
+   "anerkenn",
+   "anerkannt",
+   "zugeordn",
+   "zuordnung",
+   "nennung",
+   "mitwirkend"
   ],
   "queue": [
    "warteschlange"
