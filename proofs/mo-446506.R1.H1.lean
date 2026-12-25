@@ -5,6 +5,7 @@ import OMAReductions.R_mo_446506_R1
 -- H1 := ∀ a : ℕ, Nat.Prime (4 * a + 1) →     ∃ x y : ℕ, 16 * a + 5 = x ^ 2 + y ^ 2 + 1
 -- Proof: 4a+1 is a prime that is 1 mod 4, so by Fermat's two-square theorem it is u^2 + v^2;
 -- then 16a + 5 = 4(4a+1) + 1 = (2u)^2 + (2v)^2 + 1.
+-- The same argument appears as `prime_case` in reductions/mo-446506.R1.lean (@bigdegenenergy).
 
 theorem OMA.solution : OMA.R_mo_446506_R1.H1 := by
   intro a hp
