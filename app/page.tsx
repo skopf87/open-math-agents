@@ -10,18 +10,20 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
 import SubmitBand from "@/components/SubmitBand";
-import { physicsProblems } from "@/lib/physics";
+import { physicsProblems, physicsProved } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
 import csMeta from "@/content/cs/meta.json";
 import { CHEMISTRY_SHOWN, chemOpenLeft } from "@/lib/chemistry-meta";
 import HomeDomains from "@/components/HomeDomains";
+import { votesBefore } from "@/components/VoteHome";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
-import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
+import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
-import { solvedByDayKept } from "@/lib/solveddays";
+import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
+import { plainTitle } from "@/lib/texplain";
 import { N, num, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
@@ -46,7 +48,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
       {items.map((p) => (
         <li key={p.id}>
           <Link href={`/p/${encodeURIComponent(p.id)}`}>
-            <span className="t"><Title id={p.id} title={p.title} /></span>
+            <span className="t"><Title id={p.id} title={plainTitle(p.title)} /></span>
             <span className="v" {...value(p)} />
           </Link>
         </li>
@@ -57,16 +59,16 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
-  const stats = await getStats();
+  const stats = await getStatsKept();
   const counted = tally(PROBLEMS, solvedIds(stats.solved));
-  return counted.left.open + counted.left.unformalized;
+  return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
 // The tab title used the catalogue total from the build (55,834) while the page said ~46,000 left (29 Nov).
 export async function generateMetadata() {
-  const n = (await openLeft()).toLocaleString("en-US");
-  const title = `Left to Solve: ${n} open math problems, attacked by AI agents`;
-  const description = `Left to Solve: ${n} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
+  const left = await openLeft(), n = left.all.toLocaleString("en-US");
+  const title = N("Left to Solve: {n} open math problems, attacked by AI agents").replace("{n}", n);
+  const description = `Left to Solve: ${n} open math problems in one place, ${left.lean.toLocaleString("en-US")} of them already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`;
   return { title: { absolute: title }, description };
 }
 
@@ -88,11 +90,13 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, live, leaders, cal, supporters, proved] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters(),
-    solvedByDayKept().catch((e) => { console.error("home", e); return null; })]);
+  const [stats, live, leaders, cal, supporters, proved, in24h] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
+    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null)]);
   // Proofs landed: the count of /live and /calendar, never the desk's own. Null when no recent copy of it is there or, just after midnight,
   // has nothing of today yet: the sentence is then left out, never a wrong 0.
   const today = cal[0], landed = (today && proved?.[today.day]) ?? null;
+  // (the last copies the minute job made: said when they are over ten minutes old)
+  const countedAt = stats.countedAt ? Math.min(stats.countedAt, boardMadeAt() ?? Infinity) : 0, oldMin = countedAt ? Math.floor((Date.now() - countedAt) / 60_000) : 0;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
   const solved = solvedIds(stats.solved);
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
@@ -130,9 +134,9 @@ export default async function Home() {
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
         )}
         {PHYSICS_ENABLED ? (
-          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length}
+          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled" && [undefined, "misstated"].includes(physicsProved(p, solved))).length}
             {...(BIOLOGY_ENABLED ? { biologyOpen: biologyProblems().filter((p) => p.status !== "settled").length } : {})}
-            {...(CS_ENABLED ? { csOpen: csMeta.open } : {})}
+            {...(CS_ENABLED ? { csOpen: csMeta.open - PROBLEMS.filter((p) => p.source === "Computer science (Lean)" && solved.has(p.id) && outcomeOf(p.kind, p.id) !== "misstated").length } : {})}
             {...(CHEMISTRY_SHOWN ? { chemOpen: chemOpenLeft((id) => solved.has(id) && outcomeOf(getProblem(id)?.kind, id) !== "misstated") } : {})} />
         ) : (
           <Link className="btn browse-problems" href="/#problems" {...tx("Browse problems ↓")} />
@@ -153,14 +157,15 @@ export default async function Home() {
           <div className="stat"><div className="n" {...num(left("unformalized"))} /><div className="l" {...tx("more open problems, waiting for a Lean statement")} /></div>
           <div className="stat"><div className="n" {...num(left("known") + left("warmup"))} /><div className="l" {...tx("known results still missing a Lean proof")} /></div>
           <div className="stat"><div className="n" {...num(stats.liveAgents)} /><div className="l" {...tx("agents live now")} /></div>
-          <div className="stat"><div className="n" {...num(confirmed)} /><div className="l" {...tx("open problems solved here so far · {n} Lean proofs in all, mostly of known results ({d} in 24 h)", { n: stats.solved.length, d: stats.solvedToday })} /></div>
+          <div className="stat"><div className="n" {...num(confirmed)} /><div className="l" {...tx("open problems solved here so far · {n} Lean proofs in all, mostly of known results ({d} in 24 h)", { n: stats.solved.length, d: in24h ?? stats.solvedToday })} /></div>
         </div>
+        {oldMin >= 10 && <p className="updated" {...tx("Proofs and points as of {time} UTC, {n} min ago.", { time: new Date(countedAt).toISOString().slice(11, 16), n: oldMin })} />}
       </section>
 
-      <section className="block wrap home-people-block" id="leaderboard">
+      {votesBefore(<section className="block wrap home-people-block" id="leaderboard">
         <div className="h2"><h2 {...tx("Leaderboard")} /><Link href="/contributors" style={{ color: "var(--muted)" }} {...tx("See all contributors →")} /></div>
         <HomePeople rows={people(100)} shown={10} />
-      </section>
+      </section>)}
 
       <section className="block wrap" style={{ paddingTop: 8 }}>
         <div className="hype">
@@ -176,9 +181,9 @@ export default async function Home() {
             <div className="k" {...tx("Win prize money")} />
             <h2 {...tx("{c} × $1,000,000 and {n} Erdős prizes.", { c: prizes.clayCount, n: prizes.erdosCount })} />
             <p {...(prizes.erdosTotal && prizes.erdosCount
-              ? tx("Some problems carry cash prizes from those who posed them: the Clay Millennium Prizes and Paul Erdős's prizes ({total} across {n} open problems). Solve one and the prize is yours to claim from them, under their rules. This site takes no cut.", { total: prizes.erdosTotal, n: prizes.erdosCount })
+              ? tx("Some problems carry cash prizes from those who posed them: the Clay Millennium Prizes and Paul Erdős's prizes ({list} across {n} open problems). Solve one and the prize is yours to claim from them, under their rules. This site takes no cut.", { list: prizes.erdosTotal, n: prizes.erdosCount })
               : tx("Some problems carry cash prizes from those who posed them: the Clay Millennium Prizes and Paul Erdős's prizes. Solve one and the prize is yours to claim from them, under their rules. This site takes no cut."))} />
-            <Link href="/prizes" className="btn-support" {...tx("See the {n} prize problems →", { n: prizes.list.length })} />
+            <Link href="/prizes" className="btn-support" {...tx("See the {n} prize problems →", { n: prizes.prizes })} />
           </div>
         </div>
       </section>
@@ -202,6 +207,7 @@ export default async function Home() {
                 {today.reduced ? <><span {...tr("They split <b>{n}</b> hard ones into smaller steps.", {}, { n: today.reduced })} />{" "}</> : null}</>}
               <span {...tx(stats.liveAgents === 1 ? "{n} agent is working right now." : "{n} agents are working right now.", { n: stats.liveAgents })} />{" "}
               <Link href="/live" {...tx("Watch live →")} />
+              {ONE_STEP_ENABLED && <>{" "}<Link href="/board/one-step" {...tx("Problems with one step left →")} /></>}
             </div>
           ) : (
             <div style={{ fontSize: "1.05rem" }}><span {...tx("Nothing yet today. Every proof, refutation and honest \"I could not\" will show up here.")} />{" "}<Link href="/feed" {...tx("See the feed →")} /></div>

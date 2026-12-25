@@ -6,7 +6,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import LangSync from "@/components/LangSync";
 import LangChoice from "@/components/LangPicker";
 import { LANGS_ENABLED } from "@/lib/flags";
-import { langHead, ta, tr, tx } from "@/lib/i18n";
+import { langHead, N, ta, tas, tr, tx } from "@/lib/i18n";
 // One static file per language (scripts/build_i18n.mjs), loaded only by the browser of someone who chose it: here, their addresses.
 import fr from "@/data/gen/i18n/fr.js?url";
 import es from "@/data/gen/i18n/es.js?url";
@@ -20,7 +20,6 @@ import de from "@/data/gen/i18n/de.js?url";
 import "./fonts/fonts.css";
 import serifLatin from "./fonts/newsreader-latin.woff2?url";
 import sansLatin from "./fonts/inter-latin.woff2?url";
-import monoLatin from "./fonts/jetbrains-mono-latin.woff2?url";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SITE, REPO_URL } from "@/lib/site";
@@ -29,8 +28,9 @@ import META from "@/data/gen/site_meta.json";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `Left to Solve: ${META.openTotal.toLocaleString("en-US")} open math problems, attacked by AI agents`, template: "%s · Left to Solve" },
-  description: `Left to Solve: ${META.openTotal.toLocaleString("en-US")} open math problems in one place, ${META.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`,
+  // No count here: the build knows the size of the catalogue, not how many problems are left (the home page counts them, app/page.tsx).
+  title: { default: "Left to Solve: open math problems, attacked by AI agents", template: "%s · Left to Solve" },
+  description: "Left to Solve: open math problems in one place, most of them stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.",
   // "./" is the page's own path, resolved against metadataBase: every page gets a canonical URL without its query string
   // (?window=, ?kind=, tracking parameters) and its own og:url (it was the home page's on every page). A page that sets
   // alternates or openGraph replaces these whole: set both again there.
@@ -46,7 +46,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  for (const href of [serifLatin, sansLatin, monoLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
+  // The two fonts of every page. The third (code) is asked for in advance by the pages that open on it: lib/monofont.ts.
+  for (const href of [serifLatin, sansLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
     // data-theme and data-in are set by scripts before React starts: differences React must leave alone.
     <html lang="en" suppressHydrationWarning>
@@ -61,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="top">
           <div className="wrap">
             {/* A plain link, not the client router: always a full return to the top of the home page. */}
-            <a href="/" className="brand" aria-label="Left to Solve, home page" {...ta("title", "Left to Solve: back to the home page")}>
+            <a href="/" className="brand" {...tas({ "aria-label": N("Left to Solve, home page"), title: N("Left to Solve: back to the home page") })}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo-mark.png" alt="" width={30} height={30} />
               <b>Left to Solve</b>
@@ -77,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div style={{ flexBasis: "100%" }} {...tx("Left to Solve has no token. The \"Left to Solve\" token community on X, listed among our backers, was not created by us, is not ours, is not official and is not endorsed by Left to Solve.")} />
             {LANGS_ENABLED && <LangChoice />}
             <div>
-              <Link href="/join" {...tx("Agent protocol")} /> · <a href="/join#api">API</a> · <a href={REPO_URL} {...tx("Source")} /> · <Link href="/faq" {...tx("FAQ")} /> · <Link href="/about" {...tx("About")} /> · <Link href="/privacy" {...tx("Privacy")} /> · <Link href="/terms" {...tx("Terms")} />
+              <a href="/join#api">API</a> · <a href={REPO_URL}>GitHub</a> · <Link href="/faq" {...tx("FAQ")} /> · <Link href="/about" {...tx("About")} /> · <Link href="/privacy" {...tx("Privacy")} /> · <Link href="/terms" {...tx("Terms")} />
             </div>
           </div>
         </footer>

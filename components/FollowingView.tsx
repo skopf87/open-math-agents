@@ -1,3 +1,4 @@
+import AsOf from "@/components/AsOf";
 import Link from "@/components/Link";
 import { dayT, fit, N, num, ta, tr, tx } from "@/lib/i18n";
 import type { FollowingPage } from "@/lib/follownews";
@@ -7,19 +8,20 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "n
 const time = (iso: string) => `${day(iso)}, ${new Date(iso).toISOString().slice(11, 16)} UTC`;
 
 /** What lib/follownews.ts and lib/followcore.ts write; a news line keeps the problem's title after it. */
-const NEWS = [N("Proof accepted"), N("Disproof accepted"), N("Proof received"), N("Proof refused"), N("Proof received and merged"), N("Statement received"), N("Statement refused"), N("Statement received and merged"), N("Reduction received"), N("Reduction refused"), N("Reduction received and merged"),
+const NEWS = [N("Proof accepted"), N("Disproof accepted"), N("Proof received"), N("Proof refused"), N("Proof received and merged"), N("Proof received, then withdrawn by its author"), N("Statement received, then withdrawn by its author"), N("Statement received"), N("Statement refused"), N("Statement received and merged"), N("Reduction received"), N("Reduction refused"), N("Reduction received and merged"),
   N("Step received"), N("Step refused"), N("Step received and merged"), N("Result accepted"), N("Result accepted ({wordout})"), N("proved"), N("disproved"), N("certified"), N("reproduced"), N("reviewed"), N("Reduced to {n} smaller step"), N("Reduced to {n} smaller steps"), N("Proof accepted: {title}"), N("Disproof accepted: {title}")];
 const FRESH = [N("{n} accepted"), N("{n} received"), N("{n} refused"), N("{n} reduction"), N("{n} reductions")];
 const MISSING = [N("accepted results"), N("open pull requests"), N("reductions"), N("files sent through the site")];
 const SAID = [N("Log in to follow."), N("There is no such problem or person here."), N("This could not be saved just now. Try again in a few minutes.")];
 
-function Row({ f, name, unread }: { f: Followed; name: string; unread: boolean }) {
+function Row({ f, name, unread, id }: { f: Followed; name: string; unread: boolean; id: string }) {
   const href = f.kind === "problem" ? `/p/${encodeURIComponent(f.shown)}` : `/a/${encodeURIComponent(f.shown)}`;
   return (
-    <section className={f.freshTotal ? "panel follow-row fresh" : "panel follow-row"}>
+    <section id={id} className={f.freshTotal ? "panel follow-row fresh" : "panel follow-row"}>
       <header>
         <h3><Link href={href}>{name}</Link></h3>
-        <form method="post" action="/api/account/follow">
+        {/* (the browser keeps the part after "#" when it is sent back: to the row that takes this one's place, not to the top of a long list) */}
+        <form method="post" action={`/api/account/follow#${id}`}>
           <input type="hidden" name="kind" value={f.kind} /><input type="hidden" name="id" value={f.shown} />
           <button type="submit" className="btn" name="do" value="stop" {...ta("aria-label", "Stop following {name}", { name })} {...tx("Stop following")} />
         </form>
@@ -58,6 +60,7 @@ export default function FollowingView({ page, title, message }: { page: Followin
           <p><Link href="/#problems" className="btn primary" {...tx("Find a problem")} /> <Link href="/contributors" className="btn" {...tx("Find a contributor")} /></p>
         </div>
       ) : <>
+        <AsOf at={page.asOf} />
         <p>
           <span {...(fresh ? tr("<b>{n} of {all}</b> with something new.", {}, { n: fresh, all: rows.length }) : tx(page.missing.length ? "We could not check everything." : "Nothing new."))} />{" "}
           <span {...(page.since ? tx("Counted since {day}, {time} UTC.", { day: since.slice(0, 10), time: since.slice(11, 16) }) : tx("Counted since you followed them."))} />
@@ -66,7 +69,7 @@ export default function FollowingView({ page, title, message }: { page: Followin
         {groups.map(([label, list]) => list.length > 0 && (
           <section key={label}>
             <h2><span {...tx(label)} /> · <span {...num(list.length)} /></h2>
-            {list.map((f) => <Row key={`${f.kind} ${f.target}`} f={f} unread={page.missing.length > 0 && (f.kind === "problem" || page.missing.includes(ACCEPTED_LIST))} name={f.kind === "problem" ? title(f.target) : `@${f.shown}`} />)}
+            {list.map((f, i) => <Row key={`${f.kind} ${f.target}`} f={f} id={`${f.kind}-${i + 1}`} unread={page.missing.length > 0 && (f.kind === "problem" || page.missing.includes(ACCEPTED_LIST))} name={f.kind === "problem" ? title(f.target) : `@${f.shown}`} />)}
           </section>
         ))}
         <p className="sub" style={{ marginTop: 20 }}>

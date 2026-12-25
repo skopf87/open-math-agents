@@ -1,11 +1,12 @@
 import "server-only";
 import { env } from "cloudflare:workers";
 import { deskAside, deskOnline, deskRpc } from "@/lib/db";
-import { CREDITED_PAGE, CREDITED_SQL, mergeCredited, mailConfig, mailer, sha256Hex, TOKEN, type Credited, type MailConfig, type Outgoing, type RemoveResult, type RunReport, type SaveResult, type Who } from "@/lib/mailcore";
+import { CREDITED_PAGE, CREDITED_SQL, mergeCredited, mailConfig, mailer, sha256Hex, TOKEN, type Credited, type Db, type MailConfig, type Message, type Outgoing, type RemoveResult, type RunReport, type SaveResult, type WaitReport, type Who } from "@/lib/mailcore";
+import type { Late } from "@/lib/latecore";
 
 /**
  * The site's emails, the Worker side: the settings, Cloudflare's EMAIL binding, the database (oma_api mail_*,
- * supabase/migrations/041_account_mail.sql and 046_mail_pull_requests.sql) and the queue (SUBMISSIONS, read only). The rules and
+ * supabase/migrations/041_account_mail.sql, 046_mail_pull_requests.sql and 051_mail_waiting.sql) and the queue (SUBMISSIONS, read only). The rules and
  * the words are in lib/mailcore.ts, the setup in docs/account-mail.md.
  *
  * Off unless configured: MAIL_ENABLED "1", MAIL_FROM and the EMAIL binding (cloudflare.config.ts). While off nothing is
@@ -19,7 +20,7 @@ const bound = () => env as unknown as Bindings;
 export function mailSettings(): MailConfig {
   const c = mailConfig(env as unknown as Record<string, unknown>);
   const there = Boolean(bound().EMAIL) && deskOnline;
-  return { ...c, on: c.on && there, accepted: c.accepted && there && Boolean(bound().SUBMISSIONS) };
+  return { ...c, on: c.on && there, accepted: c.accepted && there && Boolean(bound().SUBMISSIONS), waiting: c.waiting && there && Boolean(bound().SUBMISSIONS) };
 }
 /** True when mail can really be sent. */
 export const mailReady = (): boolean => mailSettings().on;
@@ -27,7 +28,7 @@ export const mailReady = (): boolean => mailSettings().on;
 export const mailLinksOpen = (): boolean => mailSettings().links && deskOnline;
 
 const db = <T,>(fn: string, args: Record<string, unknown>) => deskRpc<T>(fn, args, 8000);
-const make = () => mailer({ cfg: mailSettings(), db, credited: creditedSince, send: (m) => bound().EMAIL!.send(m), log: (e) => console.error(e) });
+const make = (ask: Db = db) => mailer({ cfg: mailSettings(), db: ask, credited: creditedSince, send: (m) => bound().EMAIL!.send(m), log: (e) => console.error(e) });
 
 /** Store `email` as the unconfirmed address of `who`'s account and send its confirmation link, the confirmed address told
  * first. `who`: the session, and the password record just checked unless the session is a new GitHub or Google sign-in
@@ -41,20 +42,32 @@ export const mailRoom = (): number | null => (mailReady() ? mailSettings().daily
 export const tellLogin = (mail: string, to: string, what: string, how: "added" | "removed"): Promise<boolean> => make().tellLogin(mail, to, what, how);
 /** Send the reset link to the account's confirmed address; none: nothing is sent, false. Never throws, never logs either. */
 export const sendPasswordReset = (accountId: string, link: string, asked: { from: string; known: boolean }): Promise<boolean> => make().sendPasswordReset(accountId, link, asked);
+/** The operations notice, to the one account the Worker secret OPS_NOTICE_GITHUB_ID names, if its address is the secret OPS_NOTICE_EMAIL (docs/ops-notice.md): null once it left, else why not. Never throws. */
+export const sendOpsNotice = (m: Message): Promise<string | null> => {
+  const { OPS_NOTICE_GITHUB_ID, OPS_NOTICE_EMAIL } = env as unknown as { OPS_NOTICE_GITHUB_ID?: unknown; OPS_NOTICE_EMAIL?: unknown };
+  return make((fn, args) => deskAside(fn, args, 8000)).opsNotice(OPS_NOTICE_GITHUB_ID, OPS_NOTICE_EMAIL, m);
+};
 /** Whether a reset can still leave today, for anybody; null: the database did not answer. */
 export async function resetsHaveRoom(): Promise<boolean | null> {
   try { return (await db<{ ok?: boolean }>("mail_room", { day_max: mailSettings().dailyMax, key: null }))?.ok === true; } catch { return failed("room"); }
 }
 
-/** `hidden`: the addresses are given with their first letter and domain only (a session not opened with GitHub, Google or the password). */
-export type MailState = { email: string | null; pending: string | null; hidden: boolean; accepted: boolean; wanted?: boolean; recent: boolean; password: boolean; signin: boolean };
+/** `waiting`: the box of the emails about a long wait; undefined, not known or switched off, and then the page has no such box. `hidden`: the addresses are given with their first letter and domain only (a session not opened with GitHub, Google or the password). */
+export type MailState = { email: string | null; pending: string | null; hidden: boolean; accepted: boolean; waiting?: boolean; wanted?: boolean; recent: boolean; password: boolean; signin: boolean };
 /** What the account page shows its owner (`session`: its SHA-256), or null (the database did not answer). Read at each view of the
  * person's page, folded or not: outside the desk's breaker, so that a slow answer pauses nobody's agent. */
 export async function mailState(session: string): Promise<MailState | null> {
-  try { return await deskAside<MailState | null>("mail_state", { session }, 4000); } catch { return failed("state"); }
+  let s: MailState | null;
+  try { s = await deskAside<MailState | null>("mail_state", { session }, 4000); } catch { return failed("state"); }
+  if (!s?.email || !mailSettings().waiting) return s;
+  try { return { ...s, waiting: (await deskAside<{ on?: boolean }>("mail_wait_on", { session }, 4000))?.on === true }; } catch { failed("wait_on"); return s; }
 }
 export async function setAccepted(accountId: string, on: boolean): Promise<boolean> {
   try { return (await db<{ ok?: boolean }>("mail_accepted", { account: accountId, on }))?.ok === true; } catch { return failed("accepted") ?? false; }
+}
+/** The box of the emails about a long wait (lib/waitmail.ts): its own yes, never taken from the other box. */
+export async function setWaiting(accountId: string, on: boolean): Promise<boolean> {
+  try { return (await db<{ ok?: boolean }>("mail_wait_set", { account: accountId, on }))?.ok === true; } catch { return failed("wait_set") ?? false; }
 }
 /** Asked for together with an address: the "accepted" emails start when it is confirmed. */
 export async function wantAccepted(accountId: string, on: boolean): Promise<void> {
@@ -86,6 +99,11 @@ export async function runAcceptedMail(): Promise<RunReport | null> {
   if (r.accounts) console.log({ event: "mail_accepted_run", ...r });
   return r;
 }
+
+/** One run of the "waiting for a long time" emails (lib/waitmail.ts). Its questions stay outside the desk's breaker: a slow
+ * answer here never pauses anybody's agent, and nothing is asked while the desk is paused. */
+export const runWaitingMail = (days: number, late: (handles: string[]) => Promise<Map<string, Late[]>>): Promise<WaitReport> =>
+  make((fn, args) => deskAside(fn, args, 8000)).runWaiting(days, late);
 
 /** What the job tells about: the files sent through the site and the pull requests, both once their credit is recorded. */
 async function creditedSince(handle: string, since: string, cursor: string) {
