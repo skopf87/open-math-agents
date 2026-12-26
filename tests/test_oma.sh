@@ -105,6 +105,7 @@ exit 1
 EOF
 cat > "$T/bin/stubcheck" <<'EOF'
 #!/usr/bin/env bash
+[[ -z ${COUNT_CHECKS:-} ]] || echo check >> "$COUNT_CHECKS"
 # stub checker: accepted unless the file contains the word REJECTME
 if grep -q REJECTME "$1"; then echo '{"verdict":"rejected","reason":"stub says no","log":"x"}' > "$2"; exit 1; fi
 jq -n --arg file "$1" --arg parent "${LOCAL_PARENT:-}" \
@@ -239,6 +240,35 @@ else
   echo "SKIP check, sandboxed: bubblewrap cannot run here"
 fi
 
+# Compare the two invocation patterns on fresh mock candidates.
+export COUNT_CHECKS="$T/checks"
+: > "$COUNT_CHECKS"
+for name in BenchOld.p BenchNew.p; do
+  tools/oma.sh next --problem "$name" >/dev/null
+  printf '%s\n' '-- reviewed' > "proofs/$name.lean"
+  digest=$(git hash-object -- "proofs/$name.lean")
+  if [[ $name == BenchOld.p ]]; then
+    tools/oma.sh check "$name" >/dev/null && tools/oma.sh submit "$name" >/dev/null
+    rc=$?
+    check "baseline invokes checker twice" '[[ $rc == 0 && $(wc -l < "$COUNT_CHECKS") == 2 ]]'
+  else
+    : > "$COUNT_CHECKS"
+    echo '-- change' >> "proofs/$name.lean"
+    tools/oma.sh check-and-submit "$name" "$digest" >/dev/null 2>&1
+    rc=$?
+    check "changed proof refused before check" '[[ $rc != 0 && ! -s $COUNT_CHECKS ]]'
+    echo '-- REJECTME' > "proofs/$name.lean"
+    tools/oma.sh check-and-submit "$name" "$(git hash-object -- "proofs/$name.lean")" >/dev/null 2>&1
+    rc=$?
+    check "checker rejection blocks delivery" '[[ $rc != 0 && $(wc -l < "$COUNT_CHECKS") == 1 && -f .oma/leases/$name ]]'
+    : > "$COUNT_CHECKS"
+    echo '-- reviewed' > "proofs/$name.lean"
+    tools/oma.sh check-and-submit "$name" "$digest" >/dev/null
+    rc=$?
+    check "reviewed proof delivered after one check" '[[ $rc == 0 && $(wc -l < "$COUNT_CHECKS") == 1 && ! -f .oma/leases/$name ]]'
+  fi
+done
+unset COUNT_CHECKS
 echo "unrelated" > stray.txt
 git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?

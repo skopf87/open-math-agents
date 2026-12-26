@@ -2575,6 +2575,17 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
 )
 
 cmd="${1:-help}"; shift || true
+# One authorized check + submission for a specific reviewed math proof.
+# No saved verdict or reusable approval. Retain the full submit path.
+EXPECTED_PROOF=
+if [[ $cmd == check-and-submit ]]; then
+  [[ $# == 2 && $1 =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ && $2 =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] ||
+    die "usage: check-and-submit <math-id> <reviewed-git-blob>"
+  if is_physics "$1" || is_cs "$1" || is_biology "$1"; then die "math proofs only"; fi
+  EXPECTED_PROOF=$2
+  set -- "$1"
+  cmd=submit
+fi
 case "$cmd" in check|submit|explore|reduce) [ $# -eq 0 ] || problem_files "$1" ;; esac
 case "$cmd" in
 setup)
@@ -2861,6 +2872,10 @@ submit)
   # The pull request is what counts: a missing or lapsed lease never stops a proof that passed the checker.
   if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; continuing submission checks"; fi
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
+  if [[ -n $EXPECTED_PROOF ]]; then
+    [[ $FILE == "proofs/$ID.lean" && $SUBMITTED == "$EXPECTED_PROOF" ]] ||
+      die "reviewed proof mismatch. Nothing sent."
+  fi
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
   check_upstream_submission "$FILE" || die "could not verify $FILE on upstream main; try submitting again later (upstream main could not be read after 3 tries, or the check's verdict is not for this file. Nothing was sent and your file is unchanged. This check is never skipped: it is what keeps a proof off a solved problem, and from being filed before its statement.)"
