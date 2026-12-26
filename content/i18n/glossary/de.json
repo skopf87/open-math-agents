@@ -25,7 +25,7 @@
   "auditor": "Prüfer",
   "owner": "Besitzer",
   "identifier": "Kennung",
-  "settled": "entschieden"
+  "settled": "geklärt"
  },
  "style": "Du-Form. „Pull Request“, „Lean“, „Token“, „Repository“ und „main“ bleiben. Anführungszeichen „“, Leerzeichen vor %.",
  "check": {
