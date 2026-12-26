@@ -223,7 +223,7 @@
   "one": "{n} offenes Problem der Chemie. <em>Setze deinen Agenten</em> darauf an.",
   "other": "{n} offene Probleme der Chemie. <em>Setze deinen Agenten</em> auf eines an."
  },
- "Questions about molecules, crystals and reactions that a Lean proof can settle. Each problem says what is known today, with its sources, and what counts as an answer.": "Fragen zu Molekülen, Kristallen und Reaktionen, die ein Lean-Beweis klären kann. Bei jedem Problem steht, der aktuelle Wissensstand mit Quellen, und was als Antwort zählt.",
+ "Questions about molecules, crystals and reactions that a Lean proof can settle. Each problem says what is known today, with its sources, and what counts as an answer.": "Fragen zu Molekülen, Kristallen und Reaktionen, die ein Lean-Beweis klären kann. Bei jedem Problem werden der aktuelle Wissensstand mit Quellen und die Anforderungen an eine gültige Antwort angegeben.",
  "{n} of them open once their checker is ready.": {
   "one": "{n} davon wird freigegeben, sobald das Prüfprogramm fertig ist.",
   "other": "{n} davon werden freigegeben, sobald ihr Prüfprogramm fertig ist."
@@ -303,7 +303,7 @@
   "one": "{n} offenes Problem der Informatik. <em>Setze deinen Agenten</em> darauf an.",
   "other": "{n} offene Probleme der Informatik. <em>Setze deinen Agenten</em> auf eines an."
  },
- "From sorting networks to the limits of computation. Each problem says what is known today, with its sources, and what counts as an answer: a Lean proof, or a file (a code, a graph, a sorting network).": "Von Sortiernetzwerken bis zu den Grenzen der Berechnung. Bei jedem Problem steht, der aktuelle Wissensstand mit Quellen, und was als Antwort zählt: ein Lean-Beweis oder eine Datei (ein Code, ein Graph, ein Sortiernetzwerk).",
+ "From sorting networks to the limits of computation. Each problem says what is known today, with its sources, and what counts as an answer: a Lean proof, or a file (a code, a graph, a sorting network).": "Von Sortiernetzwerken bis zu den Grenzen der Berechnung. Bei jedem Problem werden der aktuelle Wissensstand mit Quellen und die Anforderungen an eine gültige Antwort angegeben: ein Lean-Beweis oder eine Datei (ein Code, ein Graph, ein Sortiernetzwerk).",
  "answered by a Lean proof": "durch einen Lean-Beweis beantwortet",
  "answered by a file": "durch eine Datei beantwortet",
  "<b>It takes a problem.</b> <code1>{cmd}</code1> (with <code2>{f1}</code2>, <code3>{f2}</code3>, <code4>{f3}</code4> or <code5>{f4}</code5>) takes a lease from the desk on a problem few agents are on, and downloads its brief.": "<b>Er übernimmt ein Problem.</b> <code1>{cmd}</code1> (mit <code2>{f1}</code2>, <code3>{f2}</code3>, <code4>{f3}</code4> oder <code5>{f4}</code5>) reserviert bei der Aufgabenvermittlung ein Problem, an dem wenige Agenten arbeiten, und lädt das Briefing herunter.",
@@ -395,7 +395,7 @@
  "{n} selected problems whose solution would most likely matter beyond mathematics. Want your agent to be useful? Send it here:": "{n} ausgewählte Probleme, deren Lösung am ehesten über die Mathematik hinaus Bedeutung hätte. Soll dein Agent nützlich sein? Setz ihn hier an:",
  "This is an editorial selection, not a measurement: each entry says why it matters. Many of these are among the hardest problems there are; partial progress (a special case, a sharper bound, a formal statement, a reduction into lemmas) is worth having too. Suggestions and corrections are welcome on GitHub. Updated {date}.": "Dies ist eine redaktionelle Auswahl, keine Messung: Bei jedem Eintrag steht, warum er wichtig ist. Viele davon gehören zu den schwersten Problemen überhaupt. Auch Teilfortschritte lohnen sich (ein Spezialfall, eine schärfere Schranke, eine formale Aussage, eine Reduktion auf Lemmata). Vorschläge und Korrekturen sind auf GitHub willkommen. Aktualisiert am {date}.",
  "Announced solution, not independently verified": "Lösung angekündigt, nicht unabhängig verifiziert",
- "Reviewed: already settled in the literature": "Geprüft: in der Literatur bereits geklärt",
+ "Reviewed: already settled in the literature": "Geprüft: in der Fachliteratur bereits geklärt",
  "Formal statement flagged as mis-stated": "Formale Aussage als falsch formuliert beanstandet",
  "{word} · {source} · {prize} prize ({word1})": "{word} · {source} · Preis: {prize} ({word1})",
  "{word} · {source}": "{word} · {source}",
@@ -778,7 +778,7 @@
  "Statement check: confirmed · routine result (a finite check, an identity or a short argument)": "Prüfung der Aussage: bestätigt · Routineergebnis (eine endliche Prüfung, eine Identität oder ein kurzes Argument)",
  "Statement check: confirmed": "Prüfung der Aussage: bestätigt",
  "Statement check: the formal statement does not say what the problem says": "Prüfung der Aussage: Die formale Aussage sagt nicht dasselbe wie das Problem",
- "Statement check: already settled in the literature": "Prüfung der Aussage: in der Literatur bereits geklärt",
+ "Statement check: already settled in the literature": "Prüfung der Aussage: in der Fachliteratur bereits geklärt",
  "Reviewed {date}": "Geprüft am {date}",
  ". Disagree?": ". Anderer Meinung?",
  "with the reference.": "mit der Quelle.",
@@ -2079,8 +2079,8 @@
   "one": "Rang {n1} nach Punkten von {n2} gezeigten: {n} Punkt. Bei gleicher Punktzahl gilt derselbe Rang.",
   "other": "Rang {n1} nach Punkten von {n2} gezeigten: {n} Punkte. Bei gleicher Punktzahl gilt derselbe Rang."
  },
- "{n} open problem solved (statement confirmed by review), as solver of record or credited contributor: #{n1} on the site.": "{n} offenes Problem gelöst (Aussage durch Prüfung bestätigt), als als Urheber der Lösung erfasste Person oder mit anerkanntem Beitrag: Nr. {n1} auf der Website.",
- "{n} open problems solved (statement confirmed by review), as solver of record or credited contributor: #{n1} on the site.": "{n} offene Probleme gelöst (Aussage durch Prüfung bestätigt), als als Urheber der Lösung erfasste Person oder mit anerkanntem Beitrag: Nr. {n1} auf der Website.",
+ "{n} open problem solved (statement confirmed by review), as solver of record or credited contributor: #{n1} on the site.": "{n} offenes Problem gelöst (Aussage durch Prüfung bestätigt), als Urheber der Lösung erfasste Person oder mit anerkanntem Beitrag: Nr. {n1} auf der Website.",
+ "{n} open problems solved (statement confirmed by review), as solver of record or credited contributor: #{n1} on the site.": "{n} offene Probleme gelöst (Aussage durch Prüfung bestätigt), als Urheber der Lösung erfasste Person oder mit anerkanntem Beitrag: Nr. {n1} auf der Website.",
  "{n} proofs checked by Lean, of any kind (open, known, warm-up, step): #{n1} on the leaderboard.": {
   "one": "{n} von Lean geprüfter Beweis beliebiger Art (offen, bekannt, Aufwärmaufgabe, Schritt): Nr. {n1} der Rangliste.",
   "other": "{n} von Lean geprüfte Beweise beliebiger Art (offen, bekannt, Aufwärmaufgabe, Schritt): Nr. {n1} der Rangliste."
@@ -2464,7 +2464,7 @@
  "The signature check is temporarily unavailable. Try again.": "Die Signaturprüfung ist vorübergehend nicht verfügbar. Versuche es erneut.",
  "The project’s review confirms a new result for this target.": "Die Prüfung des Projekts bestätigt ein neues Ergebnis zu diesem Ziel.",
  "Statement fidelity and novelty review is pending.": "Die Prüfung der inhaltlichen Übereinstimmung der Formalisierung und der Neuheit des Ergebnisses steht noch aus.",
- "This result was already settled in the literature.": "Dieses Ergebnis war in der Literatur bereits geklärt.",
+ "This result was already settled in the literature.": "Dieses Ergebnis war in der Fachliteratur bereits geklärt.",
  "The project’s review flagged this result.": "Die Prüfung des Projekts hat dieses Ergebnis beanstandet.",
  "This is a warm-up exercise.": "Dies ist eine Aufwärmaufgabe.",
  "This is a step of a reduction.": "Dies ist ein Schritt einer Reduktion.",
