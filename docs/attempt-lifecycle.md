@@ -1,0 +1,10 @@
+# Local attempt journal
+
+Use from the repository root with the Wiki experiment, after successful research-register. Keep OMA_AGENT, OMA_MODEL, origins and checkout unchanged. Only ordinary math proofs are supported. One writer, no concurrent checks. Keep .oma private.
+
+* `python3 -I tools/attempt_journal.py check ID ATTEMPT` wraps the existing oma check, including normal telemetry and exit status. It records a fresh, matching verdict and counts wrapped checks. After a rejection followed by acceptance it drafts .oma/journal/ATTEMPT/repair-N.json. The rejection stores private source locally. Inspect the diff, trim the retained log to the exact error, remove secrets and fill in the explanation. Only the latest rejection and a single contiguous changed span are paired. Disjoint edits, missing log content and individual errors require manual review.
+* `python3 -I tools/attempt_journal.py draft ID ATTEMPT < summary.json` prints a close draft. Supply outcome, plan_after and self_review, plus dead_end for released or failed attempts. Optional measured tokens, cost_usd and applicable pr_url are agent supplied. For proved/submitted the last accepted proof must match current bytes. Independently confirm the actual delivery and hash. Neither draft is posted automatically. Follow the live protocol to review and send.
+
+Minutes use wall time since the registration receipt, including pauses. The compiles draft counts wrapped checks including early rejection. Correct it for lint, external Lean or submit runs. The tool does not invent model usage or mathematical conclusions. No unattended close or automatic replay. Retain the journal until reporting is complete, then clean it privately.
+
+Run `python3 tests/test_attempt_journal.py` and `python3 tests/test_wiki_workflow.py`. Loopback trial with a stub checker produced two checks, one repair and one close draft, without extra Wiki writes. Tests cover a changed proof, missing failure data, missing token usage, lease removal after checks and private file permissions. No model time or compile time measured.
