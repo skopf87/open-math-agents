@@ -7,3 +7,7 @@ A weighted inverse-frequency lookup emphasizes strategy and breaks_at. A strict 
 Run `python3 tests/bench_memory.py`. Twelve invented problems with distinct obstacle labels, one relevant record per query, all twelve cyclic orders, 144 queries per category. Top-three recall for recency was 36/144. Exact strategy and obstacle lookups each reached 144/144. Paraphrases with no useful lexical overlap matched 0/144. Recency fallback restored 36/144. Initial permissive matching displaced one fallback query due to an incidental word, yielding 33/144. The majority filter was tuned on this fixture, so treat it as regression coverage, not validation. Median lookup roughly 70 microseconds on twelve records.
 
 No live research corpus, model, speedup in solving, or reduction in repeated approaches was measured. Validate on a separate historical dataset before recommending ranking changes.
+
+## Review follow-up
+
+When an operator is recognized in the query, require a literal, ordered, case-sensitive token sequence in a report before assigning a score. A rejected match may still appear as explicitly labeled recent fallback. Eight contrast pairs including opposite inequalities, changed operands, power versus multiplication, and different case passed. The previous lexical benchmark still passed. This is a conservative filter. It can miss equivalent notation and mixed natural-language queries, and a literal substring does not establish mathematical equivalence. No automatic exclusion of a research approach.

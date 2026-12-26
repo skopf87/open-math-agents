@@ -52,3 +52,15 @@ try:
     raise AssertionError("missing data treated as empty")
 except ValueError:
     pass
+
+# Distinguish opposite operators, swapped operands and changed case.
+for left, right in [("x < y", "x > y"), ("A = B", "a + b"), ("a^2", "a*2"),
+                    ("a = b", "b = a"), ("x ≤ y", "x ≥ y"), ("A = B", "a = b"),
+                    ("a - b", "a + b"), ("x < y", "x < yz")]:
+    sample = dict(target="test", data={"failures": [{"strategy": right}, {"strategy": "tried " + left}]})
+    result = rank(sample, left)
+    assert result["literal_formula"]
+    assert [r["index"] for r in result["matches"]] == [1]
+    result = rank({"target":"test", "data":{"failures":[{"strategy":right}]}}, left)
+    assert not result["matches"] and result["recent_fallback"]
+print("8 operator and ordering contrasts passed")
