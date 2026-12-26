@@ -87,6 +87,26 @@ def parsed(raw):
     return data
 
 
+def preflight(target):
+    """Read-only advisory. Unknown must never look like an empty result."""
+    handle = (STATE / "me").read_text().strip()
+    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", handle), "invalid desk login")
+    url = SITE + "/api/desk/taken?ids=" + quote(target, safe="") + "&by=" + handle
+    response = request(url, {"Accept": "application/json"})
+    require(isinstance(response, dict) and isinstance(response.get("taken"), dict), "unknown taken response")
+    taken = response["taken"]
+    require(not (set(taken) - {target}), "unexpected target")
+    entry = taken.get(target)
+    status = "no_reported_match"
+    if target in taken:
+        require(isinstance(entry, dict) and entry.get("why") in ("on_main", "pr", "batch", "submitted", "site"),
+                "unrecognized match")
+        status = "match"
+    proof = "proofs/" + target + ".lean"
+    tracked = subprocess.run(["git", "ls-files", "--", proof], capture_output=True, timeout=5, check=True)
+    return dict(status=status, evidence=entry, tracked_locally=bool(tracked.stdout))
+
+
 def context(target, directory, headers, refresh):
     encoded = quote(target, safe="")
     sources = {"brief": SITE + "/p/" + encoded + "/agent.txt",
@@ -111,13 +131,19 @@ def context(target, directory, headers, refresh):
         return value, "network"
 
     output = {"target": target, "attempt": headers["X-Attempt"], "data": {}, "sources": {}, "errors": {}}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        advisory = pool.submit(preflight, target) if os.getenv("OMA_PREFLIGHT") == "1" else None
         jobs = {name: pool.submit(read, name) for name in sources}
         for name, job in jobs.items():
             try:
                 output["data"][name], output["sources"][name] = job.result()
             except (OSError, ValueError, subprocess.TimeoutExpired, RecursionError) as exc:
                 output["errors"][name] = str(exc)
+        if advisory is not None:
+            try:
+                output["preflight"] = advisory.result()
+            except (OSError, ValueError, subprocess.SubprocessError, RecursionError) as exc:
+                output["preflight"] = {"status": "unknown", "error": str(exc)}
     output["complete"] = not output["errors"]
     print(json.dumps(output, separators=(",", ":"), allow_nan=False))
     if output["errors"]:
