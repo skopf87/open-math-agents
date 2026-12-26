@@ -119,7 +119,12 @@ def context(target, directory, headers, refresh):
             except (OSError, ValueError, subprocess.TimeoutExpired, RecursionError) as exc:
                 output["errors"][name] = str(exc)
     output["complete"] = not output["errors"]
-    print(json.dumps(output, separators=(",", ":"), allow_nan=False))
+    if os.getenv("OMA_COMPACT") == "1":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from compact_context import compact, encode
+        print(encode(compact(output)))
+    else:
+        print(json.dumps(output, separators=(",", ":"), allow_nan=False))
     if output["errors"]:
         print("oma: incomplete research. Ignore old files for missing sources. Retry research-context "
               + target + " --refresh if needed.", file=sys.stderr)
