@@ -26,6 +26,8 @@ def require(condition, message):
 
 
 def validate(args):
+    require(os.getenv("OMA_CONTEXT_WORKERS", "5") in ("1", "2", "3", "4", "5"),
+            "OMA_CONTEXT_WORKERS must be 1 to 5")
     require(not os.getenv("OMA_PREVIEW_KEY"), "private previews are unsupported")
     for url in (SITE, WIKI):
         require(re.fullmatch(r"https://[A-Za-z0-9.-]+(:[0-9]+)?|http://127\.0\.0\.1:[0-9]+", url),
@@ -131,6 +133,14 @@ def preflight(target):
     return dict(status=status, evidence=entry, tracked_locally=bool(tracked.stdout))
 
 
+def render(packet):
+    # Keep one physical JSON line, including for str.splitlines consumers.
+    # Escape bidi controls and unpaired surrogates, while preserving Lean Unicode.
+    line = json.dumps(packet, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return re.sub(r"[\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]",
+                  lambda m: "\\u%04x" % ord(m[0]), line)
+
+
 def context(target, directory, headers, refresh):
     encoded = quote(target, safe="")
     sources = {"brief": SITE + "/p/" + encoded + "/agent.txt",
@@ -177,9 +187,10 @@ def context(target, directory, headers, refresh):
         return value, "network"
 
     output = {"target": target, "attempt": headers["X-Attempt"], "data": {}, "sources": {}, "errors": {}}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-        advisory = pool.submit(preflight, target) if os.getenv("OMA_PREFLIGHT") == "1" else None
+    workers = int(os.getenv("OMA_CONTEXT_WORKERS", "5"))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         jobs = {name: pool.submit(read, name) for name in sources}
+        advisory = pool.submit(preflight, target) if os.getenv("OMA_PREFLIGHT") == "1" else None
         for name, job in jobs.items():
             try:
                 output["data"][name], output["sources"][name] = job.result()
@@ -201,10 +212,9 @@ def context(target, directory, headers, refresh):
     output["complete"] = output["requests_complete"] and not output["more_pages"]
     if os.getenv("OMA_COMPACT") == "1":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from compact_context import compact, encode
-        print(encode(compact(output)))
-    else:
-        print(json.dumps(output, separators=(",", ":"), allow_nan=False))
+        from compact_context import compact
+        output = compact(output)
+    sys.stdout.buffer.write((render(output) + "\n").encode())
     if output["errors"]:
         print("oma: incomplete research. Ignore old files for missing sources. Retry research-context "
               + target + " --refresh if needed.", file=sys.stderr)
