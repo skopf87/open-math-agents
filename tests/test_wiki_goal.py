@@ -14,6 +14,18 @@ from wiki_goal import lookup, solve_context
 
 @patch("http.client.HTTPSConnection")
 class WikiGoalTest(unittest.TestCase):
+    def test_compact_cli_output(self, client):
+        response = client.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = json.dumps({"results": [{"signature": "⊢ α  β\nγ"}]}).encode()
+        with patch("sys.argv", ["wiki_goal.py"]), patch("sys.stdin", io.TextIOWrapper(io.BytesIO(b"True"))), \
+                patch("sys.stdout", io.TextIOWrapper(io.BytesIO())) as stdout:
+            runpy.run_path(str(TOOLS / "wiki_goal.py"), run_name="__main__")
+            data = stdout.buffer.getvalue()
+        self.assertIn(b'"signature":' + '"⊢ α  β\\nγ"'.encode(), data)
+        self.assertEqual(data, (json.dumps(json.loads(data), ensure_ascii=False, separators=(",", ":")) + "\n").encode())
+        self.assertEqual(client.return_value.request.call_args.args[2], b'{"goal": "True"}')
+
     def test_skip_invalid_input(self, client):
         for goal, problem in [(None, "p"), ("", "p"), ("  ", "p"), ("x" * 4097, "p"),
                               ("True", "p" * 161), ("True", {"note": "private"})]:

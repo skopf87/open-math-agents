@@ -115,4 +115,4 @@ if __name__ == "__main__":
             except UnicodeDecodeError:
                 pass
     context = solve_context(goal, sys.argv[1] if len(sys.argv) == 2 else "")
-    sys.stdout.buffer.write((json.dumps(context, ensure_ascii=False) + "\n").encode())
+    sys.stdout.buffer.write((json.dumps(context, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
