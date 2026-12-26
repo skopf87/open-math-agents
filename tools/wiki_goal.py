@@ -58,7 +58,12 @@ def solve_context(goal, problem):
         return out
     if not isinstance(problem, str) or len(problem) > 160:
         return out
-    body = json.dumps({"goal": goal, **({"problem": problem} if problem else {})}).encode()
+    payload = {"goal": goal, **({"problem": problem} if problem else {})}
+    try:
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    except UnicodeEncodeError:
+        # Preserve escaped input for Python callers or surrogate-escaped argv.
+        body = json.dumps(payload).encode()
     try:
         status, page = _request("/api/solve-context", body)
         # Older deployments only. Never retry auth failures, throttling or timeouts.

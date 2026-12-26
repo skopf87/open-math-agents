@@ -14,6 +14,20 @@ from wiki_goal import lookup, solve_context
 
 @patch("http.client.HTTPSConnection")
 class WikiGoalTest(unittest.TestCase):
+    def test_compact_request_and_legacy_fallback(self, client):
+        conn = client.return_value
+        conn.getresponse.side_effect = iter([Mock(status=405), Mock(status=200, read=Mock(return_value=b'{"results":[]}'))])
+        lookup("⊢ α  β\nγ", "π")
+        bodies = [call.args[2] for call in conn.request.call_args_list]
+        self.assertEqual(bodies, ['{"goal":"⊢ α  β\\nγ","problem":"π"}'.encode()] * 2)
+
+    def test_preserve_surrogate_escaped_input(self, client):
+        client.return_value.getresponse.return_value.status = 400
+        for goal, problem in [("True", "\udcff"), ("\ud800", "")]:
+            lookup(goal, problem)
+            body = client.return_value.request.call_args.args[2]
+            self.assertEqual(body, json.dumps({"goal": goal, **({"problem": problem} if problem else {})}).encode())
+
     def test_skip_invalid_input(self, client):
         for goal, problem in [(None, "p"), ("", "p"), ("  ", "p"), ("x" * 4097, "p"),
                               ("True", "p" * 161), ("True", {"note": "private"})]:
