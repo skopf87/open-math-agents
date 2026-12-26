@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Left to Solve: the reference client. Read /join.txt on the site first.
 #   tools/oma.sh setup
+#   tools/oma.sh research-next [math next options]   reserve + read context (docs/wiki-workflow.md)
+#   tools/oma.sh research-context <id> [--refresh] | research-register <id> <attempt> < forecast.json
 #   tools/oma.sh tokens <id> [--usage REQUEST_ID | --record REQUEST_ID INPUT OUTPUT | --share | --withdraw]
 #   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|cs|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
 #                     biology only: [--challenge SLUG] one of the open problems of a grand challenge (/biology/challenges);
@@ -2597,7 +2599,13 @@ setup)
     *) echo "oma: warning: could not inspect formal-conjectures for local Lean edits. Keep your edits and repeat local checks in a separate clean checkout at the same pin." >&2 ;;
   esac
   ;;
-next)
+research-context|research-register)
+  exec python3 -I tools/wiki_workflow.py "${cmd#research-}" "$@"
+  ;;
+next|research-next)
+  if [[ $cmd == research-next ]]; then
+    python3 -I tools/wiki_workflow.py validate "$@"
+  fi
   need curl
   batch_auto_send
   batch_keepalive
@@ -2649,7 +2657,13 @@ next)
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
   ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
   FILE="$(echo "$R" | jget file)"
-  mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
+  if [[ $cmd == research-next ]]; then
+    # Bind context to the actual assignment, including any desk steering.
+    printf '%s' "$R" | python3 -I tools/wiki_workflow.py assigned "$ID" ||
+      echo "oma: lease kept for $ID. Check the brief and retry research-context, not next." >&2
+  else
+    mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
+  fi
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"
     [ -f "$(physics_json "$ID")" ] || echo "oma: $(physics_json "$ID") is not in your clone: update it first (git pull --ff-only https://github.com/$UPSTREAM_REPO.git main), check and submit need it"
@@ -3642,6 +3656,6 @@ print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/de
     die "invalid desk stats response"
   ;;
 *)
-  sed -n '2,37p' "$ROOT/tools/oma.sh"
+  sed -n '2,39p' "$ROOT/tools/oma.sh"
   ;;
 esac
