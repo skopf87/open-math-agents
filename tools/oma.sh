@@ -2808,6 +2808,9 @@ if g: print(("ASSEMBLE    " if g.get("action") == "assemble" else "NEXT ACTION "
   LN="$(jget last_note < "$STATE/beat.json")"; [ -z "$LN" ] || echo "$LN" > "$STATE/seen/$1"
   batch_keepalive
   ;;
+diagnostics)
+  exec python3 -I tools/lean_diagnostics.py
+  ;;
 check)
   [ $# -ge 1 ] || die "usage: check <id> [--folder <login>-<n>]"
   CID="$1"; shift; CFOLDER=""
