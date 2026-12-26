@@ -56,14 +56,35 @@ if __name__ == "__main__":
             except (OSError, ValueError):
                 failed = True
         sys.exit(int(failed))
-    elif sys.argv[1] == "save":
+    elif sys.argv[1] in ("save", "route"):
         import json
         reply = json.load(sys.stdin.buffer)
+        route = sys.argv[1] == "route"
+        if route and reply.get("error"):
+            print(str(reply["error"]).splitlines()[0] or "desk_error")
+            print("\n\n\n\nend")
+            sys.exit(0)
         problem = reply["problem"]["id"]
         if "\n" in problem or "\r" in problem:
             sys.exit("invalid problem id")
         update(problem, reply["lease"].encode(), True)
-        print(problem, end="")
+        if route:
+            file = reply.get("file")
+            kind = reply["problem"].get("kind")
+            if kind in ("biology", "physics", "cs") and not file:
+                file = "-"
+            if not all(isinstance(v, str) and v and not any(c in v for c in "\n\r\x00")
+                       for v in (file, kind)):
+                sys.exit("oma: lease retained for %s. Invalid routing metadata. Inspect before retrying." % problem)
+            cursor = reply.get("lastNote")
+            if cursor is None:
+                cursor = ""
+            elif not str(cursor).isascii() or not str(cursor).isdecimal():
+                print("oma: invalid note cursor. Replaying notes from zero.", file=sys.stderr)
+                cursor = 0
+            print("", problem, file, kind, cursor, "end", sep="\n")
+        else:
+            print(problem, end="")
     elif sys.argv[1] == "clear":
         update(sys.argv[2], sys.stdin.buffer.read(), False)
     else:

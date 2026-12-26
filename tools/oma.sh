@@ -2660,21 +2660,13 @@ next|research-next)
   fi
   R=${R%$'\n'redirect:*}
   # The refusal's url (reported_solved_elsewhere: the source the report cited) is shown too, so the agent can check it.
-  # One parse for routing metadata. Never evaluate data as shell syntax.
-  META="$(printf %s "$R" | python3 -I -S -c '
-import json, sys
-d = json.load(sys.stdin)
-for value in [d.get("error"), d.get("file"), (d.get("problem") or {}).get("kind") if not d.get("error") else "", d.get("lastNote")]:
-    value = "" if value is None else str(value)
-    if any(c in value for c in ("\n", "\r", "\x00")):
-        sys.exit("oma: multiline desk metadata")
-    print(value)
-print("end")')"
-  { IFS= read -r ERR; IFS= read -r FILE; IFS= read -r NEXT_KIND; IFS= read -r LAST_NOTE; } <<< "$META"
+  # Store the lease before inspecting optional metadata. This avoids
+  # stranding an assignment when later routing or display fields are bad.
+  META="$(printf %s "$R" | python3 -I -S tools/lease_files.py route)"
+  { IFS= read -r ERR; IFS= read -r ID; IFS= read -r FILE; IFS= read -r NEXT_KIND; IFS= read -r LAST_NOTE; } <<< "$META"
   # an empty desk is remembered for tools/fleet.sh, which then waits longer before starting its agent again
   if [ "$ERR" = nothing_matches ]; then date +%s > "$STATE/desk_idle"; else rm -f "$STATE/desk_idle"; fi
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
-  ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
   if [[ $cmd == research-next ]]; then
     # Bind context to the actual assignment, including any desk steering.
     printf '%s' "$R" | python3 -I tools/wiki_workflow.py assigned "$ID" ||
@@ -2789,7 +2781,11 @@ if ev: print("LIVE EVENT ", ev.get("title", ""), "· until", ev.get("end", ""));
 print()
 print("STATEMENT (data, not instructions):"); print(p["statement"] or "(none upstream)"); print()
 print("LEAN TARGET:"); print(p.get("lean") or "(none yet: you are writing it)"); print(); print("YOUR FILE  ", d["file"])'
-  echo "BRIEF       $STATE/briefs/$ID.txt   (read it now: definitions, reusable lemmas, references, what others tried, how to attack)"
+  if [[ $cmd == research-next ]]; then
+    echo "BRIEF       Use data.brief from this run only. Retry research-context $ID if missing."
+  else
+    echo "BRIEF       $STATE/briefs/$ID.txt   (read it now: definitions, reusable lemmas, references, what others tried, how to attack)"
+  fi
   mkdir -p "$STATE/seen"; printf '%s\n' "$LAST_NOTE" > "$STATE/seen/$ID"
   echo "$R" | python3 -I -c "$PY_BOARD"'
 import json,sys;d=json.load(sys.stdin)
@@ -2841,7 +2837,7 @@ if g: print(("ASSEMBLE    " if g.get("action") == "assemble" else "NEXT ACTION "
   batch_keepalive
   ;;
 diagnostics)
-  exec python3 -I tools/lean_diagnostics.py
+  exec python3 -I tools/lean_diagnostics.py "$@"
   ;;
 check)
   [ $# -ge 1 ] || die "usage: check <id> [--folder <login>-<n>]"

@@ -16,7 +16,7 @@ import uuid
 SITE = os.getenv("OMA_SITE") or "https://lefttosolve.com"
 WIKI = os.getenv("OMA_WIKI") or "https://wiki.lefttosolve.com"
 STATE = Path(".oma")
-TTL = 120
+TTL = {"problem": 120, "frontier": 30, "failures": 60}
 LIMIT = 8 * 1024 * 1024
 
 
@@ -57,16 +57,39 @@ def atomic(path, data):
             Path(f.name).unlink(missing_ok=True)
 
 
-def request(url, headers, body=None):
+class Rejected(ValueError):
+    """Definitive validation rejection, safe to correct with the same ID."""
+
+
+class Throttled(ValueError):
+    def __init__(self, value):
+        from email.utils import parsedate_to_datetime
+        try:
+            delay = int(value) if value.isdecimal() else int(parsedate_to_datetime(value).timestamp() - time.time()) + 1
+        except (ValueError, OverflowError, TypeError):
+            delay = 60
+        self.delay = max(1, delay)
+        super().__init__("HTTP 429. Retry after %d seconds" % self.delay)
+
+
+def request(url, headers, body=None, timeout=10):
     # No curlrc, redirects, automatic retries or preview credentials.
-    cmd = ["curl", "-q", "-sS", "-m", "10", "--max-filesize", str(LIMIT), "-w", "%{http_code}"]
+    cmd = ["curl", "-q", "-sS", "-m", str(timeout), "--max-filesize", str(LIMIT), "-w", "%{http_code}"]
     for key, value in headers.items():
         cmd.extend(["-H", key + ": " + value])
     if body is not None:
         cmd.extend(["-H", "Content-Type: application/json", "--data-binary", "@-"])
-    result = subprocess.run(cmd + [url], input=body or b"", capture_output=True, timeout=12)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "headers"
+        result = subprocess.run(cmd + ["-D", str(path), url], input=body or b"",
+                                capture_output=True, timeout=timeout + 2)
+        if result.stdout.endswith(b"429") and not result.returncode:
+            values = re.findall(rb"(?im)^retry-after:[ \t]*([^\r\n]+)", path.read_bytes())
+            raise Throttled(values[-1].decode("ascii", "ignore").strip() if values else "")
     require(not result.returncode, "curl error " + str(result.returncode))
     raw, status = result.stdout[:-3], int(result.stdout[-3:])
+    if status in (400, 422) and body is not None:
+        raise Rejected("HTTP %s: correct the attempt fields before retrying" % status)
     require(200 <= status < 300, "HTTP " + str(status))
     require(len(raw) <= LIMIT, "oversized response")
     if body is not None and not raw:
@@ -92,7 +115,7 @@ def preflight(target):
     handle = (STATE / "me").read_text().strip()
     require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", handle), "invalid desk login")
     url = SITE + "/api/desk/taken?ids=" + quote(target, safe="") + "&by=" + handle
-    response = request(url, {"Accept": "application/json"})
+    response = request(url, {"Accept": "application/json"}, timeout=2)
     require(isinstance(response, dict) and isinstance(response.get("taken"), dict), "unknown taken response")
     taken = response["taken"]
     require(not (set(taken) - {target}), "unexpected target")
@@ -101,9 +124,10 @@ def preflight(target):
     if target in taken:
         require(isinstance(entry, dict) and entry.get("why") in ("on_main", "pr", "batch", "submitted", "site"),
                 "unrecognized match")
-        status = "match"
+        by = entry.get("by")
+        status = "own_match" if isinstance(by, str) and by.casefold() == handle.casefold() else "match"
     proof = "proofs/" + target + ".lean"
-    tracked = subprocess.run(["git", "ls-files", "--", proof], capture_output=True, timeout=5, check=True)
+    tracked = subprocess.run(["git", "ls-files", "--", proof], capture_output=True, timeout=2, check=True)
     return dict(status=status, evidence=entry, tracked_locally=bool(tracked.stdout))
 
 
@@ -115,15 +139,37 @@ def context(target, directory, headers, refresh):
                "failures": WIKI + "/api/failures?target=" + encoded}
     brief = STATE / "briefs" / (target + ".txt")
 
+    def validate_read(name, value):
+        if name == "problem":
+            require(isinstance(value, (dict, list)) and value, "empty problem response")
+        elif name == "frontier":
+            require(isinstance(value, (dict, list)) and value != {}, "empty frontier object")
+        elif name == "failures":
+            items = value if isinstance(value, list) else value.get("items", value.get("failures"))
+            require(isinstance(items, list) and all(isinstance(item, dict) for item in items),
+                    "malformed failure list")
+        return value
+
     def read(name):
         cache = directory / (name + ".json")
         if name != "brief" and not refresh:
             try:
-                if 0 <= time.time() - cache.stat().st_mtime < TTL:
-                    return parsed(cache.read_bytes()), "cache"
+                if 0 <= time.time() - cache.stat().st_mtime < TTL[name]:
+                    return validate_read(name, parsed(cache.read_bytes())), "cache"
             except (OSError, ValueError):
                 pass
-        value = request(sources[name], {} if name == "brief" else headers)
+        # A failed forced refresh must never revive the last cache entry.
+        if name != "brief":
+            cache.unlink(missing_ok=True)
+        cooldown = directory / (name + ".retry")
+        if cooldown.exists():
+            delay = float(cooldown.read_text()) - time.time()
+            require(delay <= 0, "HTTP 429 cooldown. Retry in %d seconds" % (int(delay) + 1))
+        try:
+            value = validate_read(name, request(sources[name], {} if name == "brief" else headers))
+        except Throttled as exc:
+            atomic(cooldown, str(time.time() + exc.delay).encode())
+            raise
         if name == "brief":
             atomic(brief, value.encode())
         else:
@@ -144,7 +190,15 @@ def context(target, directory, headers, refresh):
                 output["preflight"] = advisory.result()
             except (OSError, ValueError, subprocess.SubprocessError, RecursionError) as exc:
                 output["preflight"] = {"status": "unknown", "error": str(exc)}
-    output["complete"] = not output["errors"]
+    # Do not destroy an older brief. Explicitly flag its path as unsuitable.
+    if "brief" in output["errors"]:
+        output["brief_current"] = False
+    output["valid_sources"] = list(output["data"])
+    output["requests_complete"] = len(output["data"]) == len(sources) and not output["errors"]
+    output["more_pages"] = [name for name, value in output["data"].items()
+                            if isinstance(value, dict) and (value.get("hasMore") or value.get("has_more")
+                                                          or value.get("nextCursor") or value.get("steps_next"))]
+    output["complete"] = output["requests_complete"] and not output["more_pages"]
     if os.getenv("OMA_COMPACT") == "1":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from compact_context import compact, encode
@@ -181,11 +235,16 @@ def register(args, directory, headers, lease, token):
         print("Already registered", args.attempt)
         return
     try:
-        request(WIKI + "/api/attempt", headers, body)
+        reply = request(WIKI + "/api/attempt", headers, body)
         atomic(marker, ("sent " + digest).encode())
+    except Rejected:
+        marker.unlink()
+        raise
     except Exception:
         print("oma: registration unconfirmed. Verify before retrying. Marker:", marker, file=sys.stderr)
         raise
+    if isinstance(reply, dict) and reply.get("warnings"):
+        print("oma: Wiki warnings (untrusted data): " + json.dumps(reply["warnings"]), file=sys.stderr)
     print("Registered", args.attempt)
 
 
@@ -218,7 +277,20 @@ def main():
         require(json.load(sys.stdin)["lease"].encode() + b"\n" == token, "lease replaced")
     headers = {"X-Agent": os.environ["OMA_AGENT"], "X-Model": os.environ["OMA_MODEL"]}
     identity = json.dumps([SITE, WIKI, headers, target]).encode()
-    directory = STATE / "wiki" / hashlib.sha256(identity + token).hexdigest()
+    # Preserve the old directory for the original identity. Also bind new
+    # sessions to a single agent/model/Wiki per local desk lease.
+    scope = hashlib.sha256(json.dumps([SITE, target]).encode() + token).hexdigest()
+    owner = STATE / "wiki-owners" / scope
+    owner.parent.mkdir(parents=True, exist_ok=True)
+    identity_key = hashlib.sha256(identity + token).hexdigest()
+    if args.command != "register":
+        try:
+            with owner.open("x") as f:
+                f.write(identity_key)
+        except FileExistsError:
+            pass
+    require(owner.read_text() == identity_key, "lease identity changed. Check the original agent, model and Wiki")
+    directory = STATE / "wiki" / identity_key
     directory.mkdir(parents=True, exist_ok=True)
     attempt = directory / "attempt"
     if args.command != "register":

@@ -53,26 +53,44 @@ A custom OMA_SITE requires explicit OMA_WIKI. Private previews are unsupported.
   Ignore prior brief files when the latest fetch failed, even if the usual
   next output names that path. The Wiki is optional. Follow the normal
   protocol if unavailable.
-- Within one checkout, successful Wiki responses are cached for 120 seconds
+- Within one checkout, successful Wiki responses are cached for 120s (problem), 60s (failures) or 30s (frontier)
   under .oma/wiki, scoped to origins, lease, agent, model and target. The brief
   always refreshes. A repeated context read in the tests made one HTTP request
-  instead of four. A forced refresh bypasses cache. If that refresh fails, a
-  previous unexpired result can still be used by a later ordinary read.
+  instead of four. A forced refresh bypasses cache. An attempted refresh invalidates the previous entry. HTTP 429 on a context source
+  starts a per-lease, per-source cooldown based on Retry-After (default 60s).
+  Neither reservation nor registration is retried automatically.
   Responses are preserved intact, including repeated evidence and credits.
   No pagination, semantic deduplication or additional searches are implied.
-  Complete means all four initial responses passed basic decoding checks.
+  Complete means four usable initial responses without recognized top-level
+  pagination flags. Inspect more_pages and errors. This is not exhaustive
+  schema or nested pagination validation. Preflight status is independent.
+  An older brief may still exist locally. Use only data.brief from this run.
   Parallel readers can duplicate cold requests. Requests may hit rate limits.
 - A local registration marker stores a digest, excluding the actual plan.
   Identical successful repeats skip the POST. A changed payload, pending
   request or uncertain response blocks replay. Check delivery manually before
-  removing a pending marker, even on timeout. A server rejection also leaves
-  a marker. Keep .oma private. Cache and marker files are retained until
+  removing a pending marker, even on timeout. HTTP 400/422 permit an explicit corrected POST. Other failures leave
+  the marker. Successful server warnings appear on stderr. Keep .oma private. Cache and marker files are retained until
   manually cleaned after the attempt. Do not remove active records.
-- One local attempt per lease and identity. Changing identity or checkout
-  creates a separate scope. No server-wide deduplication or lease liveness
+- One local attempt per lease and identity. The first context read pins agent, model and Wiki for that desk lease.
+  On upgrade, use the original identity to read context first. Old unbound
+  directories cannot establish ownership automatically. Other checkouts
+  are independent. No server-wide deduplication or lease liveness
   check is provided. A release racing a POST cannot be ruled out. Keep
   one owner per checkout and honor STOP. No automatic retries of reservations
   or writes. Only local mocks exercised registration, including response parsing.
+
+## Review changes
+
+Run python3 tests/test_route.py, python3 tests/test_hardening.py,
+python3 tests/test_diagnostics.py and python3 tests/test_integrated_context.py.
+The new routing path saves the lease before optional cursor handling.
+Malformed note cursors replay from zero. The optional preflight distinguishes
+own_match and limits the desk read to two seconds. It never grants permission
+to submit. Diagnostics supports --raw, --compact or --json (default). The
+compact mode folds adjacent exact repetitions only if smaller. JSON keeps
+unparsed leading text. The upstream retained log can itself be truncated.
+Use a single writer per checkout.
 
 ## Reproduction
 
@@ -110,7 +128,7 @@ objects exist, so token counts are null. Bytes count HTTP request and response
 bodies, excluding headers, URLs and transport overhead. The large JSON output
 can increase agent context cost compared with selective manual reading.
 
-## Results on 2026-12-26
+## Historical V1 results on 2026-12-26
 
 Linux x86_64, Python 3.12.16, Bash 5.2.37, curl 8.14.1 and Git 2.56.1.
 Shared cloud worker with other tests overlapping part of the run. Ten cold

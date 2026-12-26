@@ -31,3 +31,15 @@ with tempfile.TemporaryDirectory() as tmp:
     assert read("timeout")[0]["fallback"] == "timeout"
     assert read(msg + msg.replace("5:4", "5:6"))[0]["unique"] == 2
     print(len(log.encode()), size, "bytes, 101 diagnostics, 2 unique")
+
+    for raw in ("leading failure\np.lean:5:4: warning: unused binder", msg * 50,
+                "".join("f:%d:1: error: x\n" % i for i in range(90))):
+        result, _ = read(raw)
+        if raw.startswith("leading"):
+            assert result["fallback"] == "leading failure"
+        cmd = ["bash", "tools/oma.sh", "diagnostics"]
+        assert subprocess.check_output(cmd + ["--raw"], cwd=path) == raw.encode()
+        small = subprocess.check_output(cmd + ["--compact"], cwd=path)
+        assert len(small) <= len(raw.encode())
+        if raw.startswith("leading"):
+            assert small.startswith(b"leading")
