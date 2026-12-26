@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -68,12 +69,17 @@ def process(args):
                                   fixed=fixed, error=log, explanation="")
                     atomic(folder / ("repair-%d.json" % state["repairs"]), json.dumps(repair).encode())
         elif data["verdict"] == "rejected":
+            # Keep each rejection separately. A later successful check cannot
+            # establish why every preceding edit failed.
+            atomic(folder / ("rejection-%d.json" % state["checks"]),
+                   json.dumps({"source": raw.decode(), "log": data.get("log", ""),
+                               "reason": data.get("reason", "")}).encode())
             state["failure"] = [raw.decode(), data.get("log", "")]
         atomic(record, json.dumps(state).encode())
         return result.returncode
     fields = json.load(sys.stdin)
     require(isinstance(fields, dict) and set(fields) <= {"outcome", "plan_after", "self_review",
-            "dead_end", "tokens", "cost_usd", "pr_url"}, "unexpected summary field")
+            "dead_end", "tokens", "cost_usd", "pr_url", "minutes", "compiles"}, "unexpected summary field")
     for k in ("plan_after", "self_review"):
         require(isinstance(fields.get(k), str) and fields[k].strip(), "missing " + k)
     outcome = fields.get("outcome")
@@ -88,10 +94,18 @@ def process(args):
                 for k in ("kind", "strategy", "breaks_at", "salvage")), "supply a dead end")
     if "tokens" in fields:
         require(type(fields["tokens"]) is int and fields["tokens"] >= 0, "invalid usage")
+    if "compiles" in fields:
+        require(type(fields["compiles"]) is int and fields["compiles"] >= 0, "invalid compile count")
+    for key in ("cost_usd", "minutes"):
+        if key in fields:
+            value = fields[key]
+            require(type(value) in (float, int) and value >= 0 and
+                    (type(value) is int or math.isfinite(value)), "invalid " + key)
     elapsed = time.time() - state["start"]
     require(elapsed >= 0, "clock moved backwards")
-    fields.update(id=attempt, agent=agent, target=args.target, minutes=round(elapsed / 60, 2),
-                  compiles=state["checks"])
+    print("Local only: %d wrapped checks, %.2f wall minutes including pauses." %
+          (state["checks"], elapsed / 60), file=sys.stderr)
+    fields.update(id=attempt, agent=agent, target=args.target)
     print(json.dumps(fields, allow_nan=False))
     return 0
 
