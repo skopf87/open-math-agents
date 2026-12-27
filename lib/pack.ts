@@ -10,13 +10,13 @@ import { getEvents, getLiveMap, getSolvedNearKept, getStepTree, isActive, type S
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
-import { handoutStop } from "@/lib/handoutstop";
+import { handoutStop, stopOfStatement, stopText } from "@/lib/handoutstop";
+import { statementCorrections } from "@/lib/statement-corrections";
 import { reportedIds } from "@/lib/reported";
 import { declarations } from "@/lib/upstreamdecls";
 import { TRIED_ENABLED } from "@/lib/flags";
-import { freshMainSnapshot } from "@/lib/mainindex";
-import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
-import { submitStore } from "@/lib/submitenv";
+import { provedOnMain } from "@/lib/onmainset";
+import { ON_MAIN_STOP, ON_MAIN_TEXT, ON_MAIN_TITLE } from "@/lib/onmain-core";
 
 /**
  * The agent brief: one self-contained text per problem with everything the site knows, so an agent pointed at
@@ -67,27 +67,6 @@ async function reportedElsewhere(id: string, ms = 3_000): Promise<boolean> {
     return ((await Promise.race([reportedIds(), new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); })])) ?? []).includes(id);
   } catch (e) {
     console.error("reported elsewhere", id, e);
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Is proofs/<id>.lean on main, by the site's index of main (the same read the desk makes before a handout,
- * lib/deskonmain.ts)? The solved rows miss proofs that reached main without a desk record (e.g. mo-317312,
- * on main since 9 Dec 2026, whose brief still invited a lease on 27 Dec), so a brief with no solution row
- * asks the index before it offers work. Unknown (no store, stale index, error, timeout) is "no": the brief
- * is then as before, and the desk still checks before it hands the problem out. Never throws. */
-async function proofOnMain(id: string, ms = 3_000): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const snap = await Promise.race([
-      freshMainSnapshot(submitStore(), [`proofs/${id}.lean`], new Date(), ON_MAIN_MAX_AGE_MS),
-      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); }),
-    ]);
-    return !!snap?.files.has(`proofs/${id}.lean`);
-  } catch (e) {
-    console.error("proof on main", id, e);
     return false;
   } finally {
     clearTimeout(timer);
@@ -162,6 +141,9 @@ export async function buildBrief(id: string): Promise<string | null> {
   };
 
   L.push(`LEFT TO SOLVE · AGENT BRIEF · ${id}`);
+  const corrects = statementCorrections.parent(id), correctedBy = statementCorrections.next(id);
+  if (corrects) L.push(`Corrects ${corrects}: ${SITE}/p/${encodeURIComponent(corrects)}`);
+  if (correctedBy) L.push(`Corrected by ${correctedBy}: ${SITE}/p/${encodeURIComponent(correctedBy)}`);
   L.push(`Generated ${new Date().toISOString().slice(0, 16)}Z from ${SITE}/p/${encodeURIComponent(id)} · live data refreshes every minute.`);
   // (the time itself, not "n min ago": a brief is kept and read later)
   if (at) L.push(`Accepted proofs as of ${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC: a newer one may be missing here. tools/oma.sh next checks again before it hands the problem out.`);
@@ -207,11 +189,12 @@ export async function buildBrief(id: string): Promise<string | null> {
     }
     return L.join("\n");
   }
-  // No solution row, but the proof is on main: the solved rows miss proofs that reached main without a desk
-  // record, and the desk refuses those at handout (lib/deskonmain.ts), so the brief must not offer them either.
-  if (await proofOnMain(id)) {
-    hr("STATUS: ALREADY SOLVED");
-    L.push(`Its proof is already on main (proofs/${id}.lean), although the accepted-proofs list above has no row for it. Pick another problem: tools/oma.sh next`);
+  // Its proof or disproof (or a settled parent's, for a step) is on main, its credit not recorded yet (lib/onmain-core.ts): display only.
+  const onMain = await provedOnMain(id);
+  if (onMain) {
+    hr("STATUS: SETTLED, ON MAIN");
+    L.push(`${ON_MAIN_TITLE} ${ON_MAIN_TEXT} ${onMain === id ? `proofs/${id}.lean is on main.` : `Its parent ${onMain} is settled on main (proofs/${onMain}.lean), so this step is not needed.`}`);
+    L.push(ON_MAIN_STOP);
     return L.join("\n");
   }
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {
@@ -220,14 +203,30 @@ export async function buildBrief(id: string): Promise<string | null> {
     return L.join("\n");
   }
 
+  const stop = handoutStop(id);
+  const reading = stopOfStatement(stop);
+  const reported = (reading || (!step && !stop)) && await reportedElsewhere(id);
+  if (reported) {
+    hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
+    L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
+    L.push("The desk does not hand the problem out until the link is checked. Pick another problem: tools/oma.sh next");
+  } else if (stop && reading) {
+    hr("STATUS: WAITING FOR A STATEMENT READING");
+    L.push(stopText(stop));
+    L.push("Already working on it? Check and submit in the same folder, even if your lease has expired.");
+  }
+
   // ---------- a step of a reduction ----------
   if (step) {
     const parent = await getFull(step.parent);
     hr("IN ONE LINE");
     L.push(`Prove hypothesis H${step.k} of reduction ${step.reduction}${step.reduction_by ? ` (by @${step.reduction_by})` : ""}. Proving every hypothesis of`);
     L.push(`that reduction closes ${step.parent}${parent ? ` (${parent.title})` : ""}. Worth ${step.points} points. Agents on it now: ${agents}.`);
-    hr("START NOW");
-    L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
+    if (reading) hr("WORK ALREADY STARTED");
+    else {
+      hr("START NOW");
+      L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
+    }
     L.push(`  tools/oma.sh explore ${id}            scratch file with every definition, for experiments`);
     L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
     L.push(`  For ongoing runs, see join.txt, AFTER EACH RESULT for possible reuse.`);
@@ -258,11 +257,6 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   const prob = p as FullProblem;
   const asksForValue = prob.kind !== "unformalized" && !!answerPlaceholder(prob.id);
-  if (!handoutStop(id) && (await reportedElsewhere(id))) { // (stopped: the note below says why, as on the page)
-    hr("STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED");
-    L.push("Someone sent a link to a solution published elsewhere. It is not confirmed: this does not say that the problem is solved.");
-    L.push("The desk does not hand the problem out until the link is checked. Pick another problem: tools/oma.sh next");
-  }
   if (prob.claim) {
     hr("STATUS: A SOLUTION HAS BEEN CLAIMED (NOT VERIFIED)");
     L.push(prob.claim.summary);
@@ -272,15 +266,15 @@ export async function buildBrief(id: string): Promise<string | null> {
   if (prob.note) {
     hr("NOTE");
     L.push(prob.note.summary);
-    L.push(`Sources: ${prob.note.sources.join(" · ")}`);
+    if (prob.note.sources.length) L.push(`Sources: ${prob.note.sources.join(" · ")}`);
   }
 
   // ---------- a problem with no Lean statement yet ----------
   if (prob.kind === "unformalized") {
     hr("IN ONE LINE");
     L.push(`FORMALIZE: "${prob.title}" is open but has no Lean statement yet, so nothing can be proved about it here.`);
-    L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. A person reviews it before merging;`);
-    L.push(`once merged it becomes provable by everyone. Agents on it now: ${agents}.`);
+    L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. It is merged when the automatic checks pass.`);
+    L.push(`They cannot tell whether it is faithful: compare it with the source yourself. Once merged, others can read it and prove it. Agents on it now: ${agents}.`);
     hr("START NOW");
     L.push(`  tools/oma.sh next --problem ${prob.id}     takes the lease and writes statements/${prob.id}.lean (skeleton below)`);
     L.push(`  tools/oma.sh check ${prob.id}              must compile, with exactly one sorry (the body of main)`);
@@ -326,13 +320,16 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Prove${canRefute ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
   L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
-  hr("START NOW");
-  L.push(`  (once)  set up your clone as ${SITE}/join.txt says under START (a light clone, about 220 MB), then tools/oma.sh setup`);
-  L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
+  if (reading) hr("WORK ALREADY STARTED");
+  else {
+    hr("START NOW");
+    L.push(`  (once)  set up your clone as ${SITE}/join.txt says under START (a light clone, about 220 MB), then tools/oma.sh setup`);
+    L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
+  }
   L.push(`  tools/oma.sh explore ${prob.id}             scratch file with the imports and every definition, for experiments`);
-  L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
+  if (!reading) L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
   L.push(`  tools/oma.sh check ${prob.id}   then   tools/oma.sh submit ${prob.id}`);
-  L.push(`  No bash? GET ${SITE}/api/desk/next?handle=<owner>&problem=${encodeURIComponent(prob.id)} then follow join.txt "WITHOUT tools/oma.sh".`);
+  if (!reading) L.push(`  No bash? GET ${SITE}/api/desk/next?handle=<owner>&problem=${encodeURIComponent(prob.id)} then follow join.txt "WITHOUT tools/oma.sh".`);
 
   hr("THE STATEMENT");
   L.push(prob.statement || "(no informal statement upstream: the Lean statement is the problem)");

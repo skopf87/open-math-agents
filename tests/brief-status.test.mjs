@@ -12,15 +12,13 @@ const STUBS = {
     export const PROBLEMS = [P], META = {}, KIND_LABEL = { open: "Open" }, getProblem = () => P, getFull = async (id) => (id === P.id ? P : null), getFullMany = async () => [], prizeOf = () => null, answerPlaceholder = () => null,
       skeleton = () => "", statementSkeleton = () => "", proofPath = () => "proofs/Demo.one.lean";`,
   "@/lib/d1": "export const upstreamFileFromDb = async () => null;",
-  "@/lib/stepinfo": "export const findStep = async () => null;",
+  "@/lib/stepinfo": "export const findStep = async (id) => ({step: {id, k: 1, parent: 'Demo.one', points: 2, reduction: 'Demo.one.R1', statement: 'True'}, subtree: []});",
   "@/lib/team": "export const deadEnds = async () => [], getBoard = async () => null;",
   "@/lib/db": "export const getEvents = async () => [], getLiveMap = async () => new Map(), getSolvedNearKept = async () => ({ rows: globalThis.__brief.solved, at: globalThis.__brief.at, unread: globalThis.__brief.unread }), getStepTree = async () => ({ steps: [] }), isActive = async () => true;",
   "@/lib/outcome": "export const outcomeOf = () => globalThis.__brief.outcome;",
   "@/lib/reported": "export const reportedIds = () => globalThis.__brief.reported();",
-  "@/lib/handoutstop": "export const handoutStop = () => globalThis.__brief.stop;",
+  "@/lib/handoutstop": "export const handoutStop = () => globalThis.__brief.stop, stopText = () => 'Read this first.', stopOfStatement = (s) => s?.kind === 'doubt' || s?.kind === 'unread';",
   "@/lib/points": "export const points = () => 10;",
-  "@/lib/mainindex": "export const freshMainSnapshot = async (store, paths) => globalThis.__brief.onMain ? { files: new Map(paths.map((p) => [p, {}])) } : { files: new Map() };",
-  "@/lib/submitenv": "export const submitStore = () => ({});",
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "https://example.invalid/repo";`,
 };
 registerHooks({
@@ -32,7 +30,7 @@ registerHooks({
 });
 const { buildBrief, PROOFS_UNREAD_HERE } = await import("../lib/pack.ts");
 const ROW = { problem_id: "Demo.one", handle: "someone", polarity: "proof", pr_url: "https://example.invalid/pull/1#closed", points: 10, created_at: "2026-12-01T00:00:00Z" };
-beforeEach(() => Object.assign(S, { solved: [], at: null, unread: false, outcome: "open", stop: null, onMain: false, reported: async () => [] }));
+beforeEach(() => Object.assign(S, { solved: [], at: null, unread: false, outcome: "open", stop: null, reported: async () => [] }));
 
 test("reported solved elsewhere: said before the work begins, as not confirmed, and never as solved", async () => {
   S.reported = async () => ["Demo.one"];
@@ -48,6 +46,31 @@ test("off the desk for good: only its own note, as on the page, and the list of 
   const t = await buildBrief("Demo.one");
   console.error = error;
   assert.doesNotMatch(t, /REPORTED SOLVED/); assert.deepEqual(said, []);
+});
+test("a paused statement still has a target for work in progress, without an invitation to take a lease", async () => {
+  S.stop = { kind: "unread", sources: [] };
+  const brief = await buildBrief("Demo.one");
+  assert.match(brief, /WAITING FOR A STATEMENT READING[\s\S]*Read this first/);
+  assert.match(brief, /THE EXACT LEAN TARGET/);
+  assert.doesNotMatch(brief, /START NOW|next --problem|api\/desk\/next/);
+  S.solved = [ROW];
+  assert.doesNotMatch(await buildBrief("Demo.one"), /WAITING FOR A STATEMENT READING/);
+});
+test("a statement that waits for a reading: a solution reported elsewhere is still said", async () => {
+  Object.assign(S, { stop: { kind: "unread", sources: [] }, reported: async () => ["Demo.one"] });
+  assert.match(await buildBrief("Demo.one"), /== STATUS: REPORTED SOLVED ELSEWHERE, BEING CHECKED =/);
+});
+test("a reported solution takes precedence over a paused step, without checking reports on ordinary steps", async () => {
+  const id = "Demo.one.R1.H1";
+  let reads = 0;
+  S.reported = async () => { reads++; return [id]; };
+  assert.match(await buildBrief(id), /START NOW/);
+  assert.equal(reads, 0);
+  S.stop = { kind: "unread", sources: [] };
+  const brief = await buildBrief(id);
+  assert.match(brief, /REPORTED SOLVED ELSEWHERE/);
+  assert.doesNotMatch(brief, /WAITING FOR A STATEMENT READING|START NOW|next --problem/);
+  assert.equal(reads, 1);
 });
 test("no report, a list that cannot be read or that never answers: the brief as before", async () => {
   const error = console.error; console.error = () => {};
@@ -75,12 +98,6 @@ test("closed by a reduction: said as such, with the hypothesis provers, not as t
   assert.match(t, /== STATUS: ALREADY SOLVED =[\s\S]*Closed by a reduction by @someone \(https:\/\/example\.invalid\/pull\/1\): every hypothesis of it was proved/);
   assert.match(t, /Hypotheses proved by @ada, @bo\./);
   assert.doesNotMatch(t, /Solved by @someone|START NOW/);
-});
-test("no solution row but the proof is on main: already solved, and no invitation to take a lease", async () => {
-  S.onMain = true;
-  const t = await buildBrief("Demo.one");
-  assert.match(t, /== STATUS: ALREADY SOLVED =[\s\S]*Its proof is already on main \(proofs\/Demo\.one\.lean\)/);
-  assert.doesNotMatch(t, /START NOW|next --problem/);
 });
 test("an old copy of the accepted proofs is dated, one that could not be read is said: before anything else, and never when there is nothing to say", async () => {
   const now = /Accepted proofs as of|accepted proofs could not be read/;
