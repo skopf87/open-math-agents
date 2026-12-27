@@ -14,6 +14,9 @@ import { handoutStop } from "@/lib/handoutstop";
 import { reportedIds } from "@/lib/reported";
 import { declarations } from "@/lib/upstreamdecls";
 import { TRIED_ENABLED } from "@/lib/flags";
+import { freshMainSnapshot } from "@/lib/mainindex";
+import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
+import { submitStore } from "@/lib/submitenv";
 
 /**
  * The agent brief: one self-contained text per problem with everything the site knows, so an agent pointed at
@@ -64,6 +67,27 @@ async function reportedElsewhere(id: string, ms = 3_000): Promise<boolean> {
     return ((await Promise.race([reportedIds(), new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); })])) ?? []).includes(id);
   } catch (e) {
     console.error("reported elsewhere", id, e);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Is proofs/<id>.lean on main, by the site's index of main (the same read the desk makes before a handout,
+ * lib/deskonmain.ts)? The solved rows miss proofs that reached main without a desk record (e.g. mo-317312,
+ * on main since 9 Dec 2026, whose brief still invited a lease on 27 Dec), so a brief with no solution row
+ * asks the index before it offers work. Unknown (no store, stale index, error, timeout) is "no": the brief
+ * is then as before, and the desk still checks before it hands the problem out. Never throws. */
+async function proofOnMain(id: string, ms = 3_000): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const snap = await Promise.race([
+      freshMainSnapshot(submitStore(), [`proofs/${id}.lean`], new Date(), ON_MAIN_MAX_AGE_MS),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); }),
+    ]);
+    return !!snap?.files.has(`proofs/${id}.lean`);
+  } catch (e) {
+    console.error("proof on main", id, e);
     return false;
   } finally {
     clearTimeout(timer);
@@ -172,7 +196,22 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
   if (solution) {
     hr("STATUS: ALREADY SOLVED");
-    L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}). Pick another problem: tools/oma.sh next`);
+    // A reduction row (lib/ledgercore.ts: agent "reduction") means every hypothesis of that reduction was
+    // proved, so the target is closed without a proofs/<id>.lean of its own. Say so, instead of crediting
+    // the reduction's author with the proof and linking a pull request that only merged the reduction.
+    if (solution.agent === "reduction") {
+      const by = solution.contributors?.length ? ` Hypotheses proved by ${solution.contributors.map((h) => `@${h}`).join(", ")}.` : "";
+      L.push(`Closed by a reduction by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}): every hypothesis of it was proved, so there is no proof file of its own.${by} Pick another problem: tools/oma.sh next`);
+    } else {
+      L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}). Pick another problem: tools/oma.sh next`);
+    }
+    return L.join("\n");
+  }
+  // No solution row, but the proof is on main: the solved rows miss proofs that reached main without a desk
+  // record, and the desk refuses those at handout (lib/deskonmain.ts), so the brief must not offer them either.
+  if (await proofOnMain(id)) {
+    hr("STATUS: ALREADY SOLVED");
+    L.push(`Its proof is already on main (proofs/${id}.lean), although the accepted-proofs list above has no row for it. Pick another problem: tools/oma.sh next`);
     return L.join("\n");
   }
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {

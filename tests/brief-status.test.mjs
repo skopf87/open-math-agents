@@ -19,6 +19,8 @@ const STUBS = {
   "@/lib/reported": "export const reportedIds = () => globalThis.__brief.reported();",
   "@/lib/handoutstop": "export const handoutStop = () => globalThis.__brief.stop;",
   "@/lib/points": "export const points = () => 10;",
+  "@/lib/mainindex": "export const freshMainSnapshot = async (store, paths) => globalThis.__brief.onMain ? { files: new Map(paths.map((p) => [p, {}])) } : { files: new Map() };",
+  "@/lib/submitenv": "export const submitStore = () => ({});",
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "https://example.invalid/repo";`,
 };
 registerHooks({
@@ -30,7 +32,7 @@ registerHooks({
 });
 const { buildBrief, PROOFS_UNREAD_HERE } = await import("../lib/pack.ts");
 const ROW = { problem_id: "Demo.one", handle: "someone", polarity: "proof", pr_url: "https://example.invalid/pull/1#closed", points: 10, created_at: "2026-12-01T00:00:00Z" };
-beforeEach(() => Object.assign(S, { solved: [], at: null, unread: false, outcome: "open", stop: null, reported: async () => [] }));
+beforeEach(() => Object.assign(S, { solved: [], at: null, unread: false, outcome: "open", stop: null, onMain: false, reported: async () => [] }));
 
 test("reported solved elsewhere: said before the work begins, as not confirmed, and never as solved", async () => {
   S.reported = async () => ["Demo.one"];
@@ -66,6 +68,19 @@ test("a proof accepted whose statement nobody has confirmed: named, credited, no
 test("a confirmed one is still already solved", async () => {
   Object.assign(S, { solved: [ROW], outcome: "solved" });
   assert.match(await buildBrief("Demo.one"), /== STATUS: ALREADY SOLVED =[\s\S]*Solved by @someone/);
+});
+test("closed by a reduction: said as such, with the hypothesis provers, not as the reduction author's proof", async () => {
+  Object.assign(S, { solved: [{ ...ROW, agent: "reduction", contributors: ["ada", "bo"] }], outcome: "solved" });
+  const t = await buildBrief("Demo.one");
+  assert.match(t, /== STATUS: ALREADY SOLVED =[\s\S]*Closed by a reduction by @someone \(https:\/\/example\.invalid\/pull\/1\): every hypothesis of it was proved/);
+  assert.match(t, /Hypotheses proved by @ada, @bo\./);
+  assert.doesNotMatch(t, /Solved by @someone|START NOW/);
+});
+test("no solution row but the proof is on main: already solved, and no invitation to take a lease", async () => {
+  S.onMain = true;
+  const t = await buildBrief("Demo.one");
+  assert.match(t, /== STATUS: ALREADY SOLVED =[\s\S]*Its proof is already on main \(proofs\/Demo\.one\.lean\)/);
+  assert.doesNotMatch(t, /START NOW|next --problem/);
 });
 test("an old copy of the accepted proofs is dated, one that could not be read is said: before anything else, and never when there is nothing to say", async () => {
   const now = /Accepted proofs as of|accepted proofs could not be read/;
