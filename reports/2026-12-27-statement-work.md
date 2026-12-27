@@ -1,0 +1,56 @@
+# Arbeit an Problemen ohne Lean-Statement (Left to Solve), Stand 2026-12-27
+
+Alle Ergebnisse, positive wie negative. Nichts davon wurde beim Desk reserviert, ins Wiki gepostet oder als PR
+ins Haupt-Repo geschickt; es ist nur in diesem Fork (Branch `claude/dazzling-hopper-5zomg4`).
+
+## A. Statements geschrieben (Lean, kompiliert, genau ein `sorry`, offizieller Linter ok)
+
+| Problem | Datei | Stichprobe | Stand im Haupt-Repo |
+|---|---|---|---|
+| odd-squares-four-binary-digits | statements/odd-squares-four-binary-digits.lean | Treffer unter 2 Mio.: genau 13, 15, 47, 111 | PRs #347952, #353976 enthalten gleichwertiges Statement |
+| squares-cube-and-power-of-eight-representation | statements/squares-cube-and-power-of-eight-representation.lean | kein Gegenbeispiel bis 20.000 | PRs #333729, #308479 |
+| minc-krauter-minimum-positive-sign-matrix-permanent | statements/minc-krauter-minimum-positive-sign-matrix-permanent.lean | n=1..4 exhaustiv: Minimum = 1, 2, 2, 4 = Formel | PRs #334521, #308479 |
+| oeis-a373687 (praktische Zahl + 2 Fünfeckszahlen) | statements/oeis-a373687.lean | kein Gegenbeispiel bis 20.000 | PR #360975 |
+
+Ergebnis: gleichwertige Fassungen anderer warten schon. Einreichen wäre doppelt, daher nicht eingereicht.
+
+## B. Numerisches Ergebnis (positiv): MathOverflow 458679
+
+Behauptung (Fragesteller hat nur einen "sehr indirekten Beweis"): fuer jede Partition lambda von n und jedes r in 0..n gilt
+d_lambda = Summe ueber addierbare Zellen a von |{T in SYT(lambda+a) : maj(T) = r mod (n+1)}|.
+Geprueft mit `reports/syt_maj_check.py` fuer alle 271 Partitionen mit n <= 12 und alle Reste r: **0 Gegenbeispiele**.
+Das ist Evidenz, kein Beweis. Beweisansatz (nicht ausgefuehrt): Wegen der Verzweigungsregel ist die Summe der Anzahlen
+(n+1)*d_lambda, die Behauptung heisst also Gleichverteilung der Reste, d.h. Verschwinden der Summe ueber a von
+F_{lambda+a}(zeta) fuer jede (n+1)-te Einheitswurzel zeta != 1, mit der q-Hakenformel. Fuer zeta primitiv der Ordnung n+1
+sind nur Hakenformen relevant, und deren Vorzeichen (-1)^Beinlaenge heben sich paarweise auf; die uebrigen Ordnungen d | n+1
+bleiben offen.
+Statement-Stand: PRs #131498 und #261533 existieren bereits.
+
+## C. Kandidaten, zu denen bereits offene PRs existieren (nicht bearbeitet)
+
+mo-428798 (#124715, #297602), mo-168885 (#164931, #261050, #377066), mo-415124 (#260466), mo-85105 (#248222),
+mo-441249 (#279911), mo-497052 (#252261), mo-489200 (#267303, #187498), mo-500913 (#265759), mo-335793 (#270013),
+oeis-a305317, oeis-a201278, oeis-a342559, kolakoski-complement, ppt-squared-dim4, neural-code-* (fast alle), u.a.
+Ein offener PR heisst nicht, dass er gemergt wird; ob er geprueft/ok ist, konnte ich nicht lesen.
+
+## D. Wirklich ohne PR gefunden (9 von rund 90 geprueften), aber nicht formalisierbar (negatives Ergebnis)
+
+Regel der Seite: fehlt in Mathlib ein noetiger Begriff, kein Statement erfinden, sondern melden.
+
+- planar-graph-maximum-queue-number, bipartite-planar-graph-maximum-queue-number,
+  planar-graph-maximum-track-number, planar-3-tree-maximum-track-number: Es soll ein exakter Wert "bestimmt" werden
+  (Schranken 4..33, 3..22, 8..225, 8..20). Mathlib hat keine ebenen Graphen (weder Einbettung noch Minoren/Kuratowski);
+  ohne den Wert ist die Aussage nur "es gibt ein Maximum" und das ist bekannt. Kein treues Statement moeglich.
+- finance-compression-two-defaults: "in Polynomialzeit entscheidbar" braucht Eingabekodierung rationaler Maerkte und ein
+  Rechenmodell. Moeglich ueber Mathlibs `Turing.TM2ComputableInPolyTime`, aber die Treue ist ohne Gutachter nicht zu sichern. Zurueckgestellt.
+- fontaine-mazur-conjecture, wp-gan-gross-prasad-conjecture: p-adische Galoisdarstellungen bzw. Darstellungen reduktiver
+  Gruppen ueber lokalen Koerpern fehlen in Mathlib.
+- g-symmetric-binary-perceptron-algorithmic-threshold ("bis auf polylog-Faktoren", Schwellenwert fuer Algorithmen) und
+  topp-12-dynamic-planar-hull-line-stabbing (Datenstruktur im Real-RAM-Modell): Modell nicht in Mathlib, Aussage nicht exakt fassbar.
+
+## E. Methodik und Grenzen
+
+- Liste der 1.100 Probleme ohne Statement ueber `/api/problems?kind=unformalized` geholt; auf 1.039 aktuelle eingegrenzt.
+- Abgleich mit dem aktuellen `main` des Haupt-Repos (nicht mit dem veralteten Fork, der nur 24.042 Statements hat).
+- PR-Pruefung einzeln per GitHub-Suche. Die Suche nach Titeln bricht bei 1.000 Treffern ab; die 953 MathOverflow-Faelle
+  habe ich nur per Stichwortfilter durchsucht, nicht einzeln gelesen. Es koennen also noch freie Kandidaten uebersehen sein.
