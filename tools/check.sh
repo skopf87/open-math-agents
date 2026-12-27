@@ -57,6 +57,8 @@ if [[ ${3:-} == --batch-lint-only ]]; then
   exit $?
 fi
 lap prepare
+field() { python3 -I -c 'import json,sys;print(json.loads(sys.argv[1])[sys.argv[2]])' "$LINT" "$1"; }
+MODULE="$(field imports)"; THM="$(field theorem)"
 # Batch checks start with an empty private project and read-only mounts for
 # the trusted template and its dependencies. Lint needs neither project copy.
 if [ -n "${OMA_FC_TEMPLATE:-}" ]; then
@@ -67,13 +69,18 @@ if [ -n "${OMA_FC_TEMPLATE:-}" ]; then
   else
     (cd "$OMA_FC_TEMPLATE" && tar --exclude=./.lake -cf - .) | tar -xf - -C "$FC"
   fi
-  if [ "$?" -ne 0 ] || ! cp -a "$OMA_FC_TEMPLATE/.lake/build" "$FC/.lake/build"; then
+  if [ "$?" -ne 0 ]; then
+    emit fault "could not prepare the formal-conjectures project"
+    exit 2
+  fi
+  # The batch sandbox mounts Mathlib's compiled files under .lake/packages.
+  # A Mathlib-only submission never builds or imports a module from the FC build.
+  if [[ ${OMA_FC_SHARED_SOURCES:-} != 1 || $MODULE != Mathlib ]] &&
+     ! cp -a "$OMA_FC_TEMPLATE/.lake/build" "$FC/.lake/build"; then
     emit fault "could not prepare the formal-conjectures project"
     exit 2
   fi
 fi
-field() { python3 -I -c 'import json,sys;print(json.loads(sys.argv[1])[sys.argv[2]])' "$LINT" "$1"; }
-MODULE="$(field imports)"; THM="$(field theorem)"
 WANT="$(python3 -I -c 'import json;print(json.load(open("'"$ROOT"'/data/catalog.json"))["meta"]["upstreamCommit"])')"
 HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
 [ "$HAVE" = "$WANT" ] || { emit fault "formal-conjectures checkout is at $HAVE, expected $WANT (run tools/oma.sh setup)"; exit 2; }
