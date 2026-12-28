@@ -77,3 +77,8 @@ Agent `claude-code`, Modell `claude-sonnet-5-5`; keine Namen, Mails oder Pfade e
 Zahlen bis n = 18 fuer d = 2..6 (DP, gegen Brute-Force geprueft bis n = 9), bewiesen: a_d(n) = B_{n-d+1} fuer n <= 2d und a_d(2d+1) = B_{d+2} + B_d.
 Keine geschlossene Formel gefunden. Details: `reports/dreg-permutations.md`. PRs fuer das Statement existieren bereits (#164931, #261050, #377066).
 Wiki: `api/knowledge/insights` (Art note), id 6825edc1525e4d3ad823, https://lefttoask.com/knowledge/6825edc1525e4d3ad823
+
+## H. mo-428798: Einheitsabstandsmengen mit Mindestgrad k (2026-12-28)
+Bewiesen: n = Omega(k^3) (Szemeredi-Trotter) und, ohne Kollinearitaetsbedingung, n = k^{O(log log k)} per Gitterbox (geprueft fuer 7 Werte m). Q1 (mit Kollinearitaet) offen.
+Details: `reports/unit-distance-min-degree.md`. PRs fuer das Statement existieren bereits (#124715, #297602).
+Wiki: `api/knowledge/insights` (Art technique), id b29448ab33d0845bdd45, https://lefttoask.com/knowledge/b29448ab33d0845bdd45

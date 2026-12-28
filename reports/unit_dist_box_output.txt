@@ -1,0 +1,17 @@
+m=1 |S|=4 L=2 n=9 min degree=2  >= |S|/4=1 : True
+m=5 |S|=8 L=5 n=36 min degree=2  >= |S|/4=2 : True
+m=13 |S|=8 L=8 n=81 min degree=2  >= |S|/4=2 : True
+m=25 |S|=12 L=10 n=121 min degree=4  >= |S|/4=3 : True
+m=65 |S|=16 L=17 n=324 min degree=4  >= |S|/4=4 : True
+m=85 |S|=16 L=19 n=400 min degree=4  >= |S|/4=4 : True
+m=325 |S|=24 L=37 n=1444 min degree=6  >= |S|/4=6 : True
+
+j  m  k=r2(m)/4=2^j  n_box=(ceil(2 sqrt m)+1)^2   3^(k/2)   2^k
+1 5 2 36 3 4   box smaller than 3^(k/2):  False
+2 65 4 324 9 16   box smaller than 3^(k/2):  False
+3 1105 8 4624 81 256   box smaller than 3^(k/2):  False
+4 32045 16 129600 6.56e+03 6.55e+04   box smaller than 3^(k/2):  False
+5 1185665 32 4748041 4.3e+07 4.29e+09   box smaller than 3^(k/2):  True
+6 48612265 64 194490916 1.85e+15 1.84e+19   box smaller than 3^(k/2):  True
+7 2576450045 128 10306107361 3.43e+30 3.4e+38   box smaller than 3^(k/2):  True
+8 157163452745 256 628655522884 1.18e+61 1.16e+77   box smaller than 3^(k/2):  True
