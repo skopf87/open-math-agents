@@ -95,3 +95,4 @@ Wiki: `api/knowledge/insights` (Art note), id ee42490a31c356bf7391, https://left
 
 ## K. mo-507198: Nenner von zeta_K(1-k) (2026-12-28)
 Vielfaches M(k,d) = 2^d * w_{dk}(Q) abhaengig nur von k und d (aus Serre/Deligne-Ribet [zitiert, nicht geprueft] plus eigenem Beweis w_k(K) | w_{dk}(Q)); numerisch an 1216 quadratischen, 227 kubischen, 128 quartischen und 4 quintischen Koerpern geprueft (k <= 12), Nenner teilt sogar w_{dk}(Q)/2^d fuer d <= 4 (Beobachtung). Details: `reports/zeta-denominators.md`.
+Wiki: `api/knowledge/insights` (Art technique), id 63f5b9f08f14da26abde, https://lefttoask.com/knowledge/63f5b9f08f14da26abde
