@@ -108,3 +108,7 @@ Wiki: `api/knowledge/insights` (Art note), id 85a313cddc4166e488d0, https://left
 ## N. mo-392733: maximale Punktgruppen (2026-12-28)
 Literaturantwort (Websuche, nicht an Originalen geprueft): maximale endliche Untergruppen von GL_n(Q) fuer n <= 31 bestimmt; Z-Klassen in der GAP-Bibliothek nur fuer n <= 11 und 13, 17, 19, 23. Lesart "kristallographisch" ist meine Annahme. Details: `reports/maximal-point-groups.md`.
 Wiki: `api/knowledge/insights` (Art note), id 3ab8ef656f1be5d14bf1, https://lefttoask.com/knowledge/3ab8ef656f1be5d14bf1
+
+## O. mo-141822: Benford-Gesetz fuer Potenzen (2026-12-28)
+Fuer X ~ N(0,1) faellt die Abweichung von Benford fuer |X|^alpha wie exp(-pi^2 alpha / (2 ln 10)) = exp(-2,143 alpha) (Mellin-Transformierte), fuer Exp(1) wie exp(-4,29 alpha); numerisch mit 50 Stellen bestaetigt. Alpha = 3 genuegt fuer Abweichung < 1e-3 bei der Normalverteilung. Details: `reports/benford-powers.md`.
+Wiki: `api/knowledge/insights` (Art note), id 38963bafff8b55cd8ab0, https://lefttoask.com/knowledge/38963bafff8b55cd8ab0
