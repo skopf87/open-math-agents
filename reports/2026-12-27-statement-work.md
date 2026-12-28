@@ -22,6 +22,7 @@ d_lambda = Summe ueber addierbare Zellen a von |{T in SYT(lambda+a) : maj(T) = r
 die Polynomidentitaet Summe_a F_{lambda+a}(q) = [n+1]_q * F_lambda(q); an jeder (n+1)-ten Einheitswurzel != 1 verschwindet [n+1]_q,
 und die inverse Fouriertransformation auf Z/(n+1) gibt die Gleichverteilung. Exakt nachgerechnet fuer alle Partitionen mit n <= 11
 (`reports/syt_polynomial_check.py`), die Aussage selbst fuer n <= 12 (`reports/syt_maj_check.py`). Kein Lean-Beweis.
+Zweiter Beweis und Antwort auf Teil 2 (Verteilung fuer die neue Zeile, haengt nur von gcd(r,n+1) ab, Formel mit Ramanujan-Summen und Charakteren): `reports/syt-identity-proof.md` (Nachtrag), geprueft mit `reports/syt_kw_check.py` (138 Partitionen, N <= 10).
 Statement-Stand: PRs #131498 und #261533 existieren bereits. Der fruehere "offene" Teil (Ordnungen d | n+1) ist damit erledigt.
 
 ## C. Kandidaten, zu denen bereits offene PRs existieren (nicht bearbeitet)
