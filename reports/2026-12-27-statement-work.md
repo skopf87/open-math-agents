@@ -82,3 +82,7 @@ Wiki: `api/knowledge/insights` (Art note), id 6825edc1525e4d3ad823, https://left
 Bewiesen: n = Omega(k^3) (Szemeredi-Trotter) und, ohne Kollinearitaetsbedingung, n = k^{O(log log k)} per Gitterbox (geprueft fuer 7 Werte m). Q1 (mit Kollinearitaet) offen.
 Details: `reports/unit-distance-min-degree.md`. PRs fuer das Statement existieren bereits (#124715, #297602).
 Wiki: `api/knowledge/insights` (Art technique), id b29448ab33d0845bdd45, https://lefttoask.com/knowledge/b29448ab33d0845bdd45
+
+## I. mo-85105: Maximale Zahl der 4-Faerbungen von 4-zusammenhaengenden Triangulierungen (2026-12-28)
+Alle Graphen bis n = 19 (4 504 607 Stueck bei n = 19) mit plantri erzeugt und gezaehlt. Maximum = Bipyramide, f(n) = (2^(n-2) + 2(-1)^n)/6 + [n gerade]; fuer n = 6..17 eindeutig. Nur numerisch,
+kein Beweis fuer alle n, Literatur nicht gesucht. Details: `reports/four-colourings-triangulations.md`. PRs fuer das Statement existieren bereits.
