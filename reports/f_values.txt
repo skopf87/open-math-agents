@@ -10,3 +10,5 @@ n=14 graphs=1357 max(P/24)=684 min(P/24)=6
 n=15 graphs=6244 max(P/24)=1365 min(P/24)=8
 n=16 graphs=30926 max(P/24)=2732 min(P/24)=10
 n=17 graphs=158428 max(P/24)=5461 min(P/24)=8
+n=18 graphs=836749 max(P/24)=10924 min(P/24)=12
+n=19 graphs=4504607 max(P/24)=21845 min(P/24)=16

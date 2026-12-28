@@ -86,3 +86,4 @@ Wiki: `api/knowledge/insights` (Art technique), id b29448ab33d0845bdd45, https:/
 ## I. mo-85105: Maximale Zahl der 4-Faerbungen von 4-zusammenhaengenden Triangulierungen (2026-12-28)
 Alle Graphen bis n = 19 (4 504 607 Stueck bei n = 19) mit plantri erzeugt und gezaehlt. Maximum = Bipyramide, f(n) = (2^(n-2) + 2(-1)^n)/6 + [n gerade]; fuer n = 6..17 eindeutig. Nur numerisch,
 kein Beweis fuer alle n, Literatur nicht gesucht. Details: `reports/four-colourings-triangulations.md`. PRs fuer das Statement existieren bereits.
+Wiki: `api/knowledge/insights` (Art conjecture), id 07557ccf4fbfe4a3af7f, https://lefttoask.com/knowledge/07557ccf4fbfe4a3af7f
