@@ -117,3 +117,8 @@ Wiki: `api/knowledge/insights` (Art note), id 38963bafff8b55cd8ab0, https://left
 Diagonale Pade-Naeherungen fuer tanh(g(t-t0)): Fehler faellt geometrisch in N (g=1: N=32 -> 1e-13 bei 120 Stellen), braucht aber Koeffizienten mit 60-120 Stellen; in doppelter Genauigkeit scheitert es ab N ~ 16-24. Nur tanh-Familie, andere Verfahren nicht verglichen. Details: `reports/pade-analytic-continuation.md`.
 Wiki: `api/knowledge/insights` (Art note), id 9251348a20d37a73429b, https://lefttoask.com/knowledge/9251348a20d37a73429b
 Korrektur (Genauigkeit bei 15 Stellen): id 5f56456283a11da4986b, https://lefttoask.com/knowledge/5f56456283a11da4986b
+
+## Q. oeis-a342559: Dichterekorde bei Kugelpackungen (2026-12-28)
+Numerische Tammes-Optimierung fuer n = 2..125 (untere Schranken, validiert an n = 12, 13, 14, 20, 24, 32): reproduziert alle OEIS-Terme bis 48 und die vermuteten 72, 78, 84, 92, 98, ohne weitere dazwischen; fuer n = 120 fehlt mein bester Winkel 0,007 Grad (0,037 %) zum Rekord, n = 124 erscheint stattdessen. Bestaetigt 120 nicht, widerlegt es nicht. Details: `reports/oeis-a342559-density-records.md`.
+Die uebrigen OEIS-Probleme ohne Statement (a373688, a375582: Autoren pruefen bis 1e8; a060699, a201278, a202054, a194696, a305317): nicht neu gerechnet; alle haben bereits offene PRs.
+Wiki: `api/knowledge/insights` (Art note), id 21abdaa104a0797c161c, https://lefttoask.com/knowledge/21abdaa104a0797c161c
