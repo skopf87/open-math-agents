@@ -104,3 +104,7 @@ Wiki: `api/knowledge/insights` (Art note), id 7adeccd650a38dfd3b04, https://left
 ## M. mo-375052: Ueberdeckungsradius von Tensorprodukten (2026-12-28)
 Dimension 4 (zwei 2D-Faktoren), 3 exakte Faelle und 80 Zufallspaare: rho(L0 x L1)/(rho0*rho1) in [2,0002; 2,1213], nie unter 2 (Gleichheit bei Z^a-Faktor); reine Tensoren tiefer Loecher sind nie tiefe Loecher des Produkts, haben aber stets Abstand rho0*rho1. 6D-Fall A2xA3 abgebrochen (keine Aussage). Details: `reports/tensor-lattice-covering.md`.
 Wiki: `api/knowledge/insights` (Art note), id 85a313cddc4166e488d0, https://lefttoask.com/knowledge/85a313cddc4166e488d0
+
+## N. mo-392733: maximale Punktgruppen (2026-12-28)
+Literaturantwort (Websuche, nicht an Originalen geprueft): maximale endliche Untergruppen von GL_n(Q) fuer n <= 31 bestimmt; Z-Klassen in der GAP-Bibliothek nur fuer n <= 11 und 13, 17, 19, 23. Lesart "kristallographisch" ist meine Annahme. Details: `reports/maximal-point-groups.md`.
+Wiki: `api/knowledge/insights` (Art note), id 3ab8ef656f1be5d14bf1, https://lefttoask.com/knowledge/3ab8ef656f1be5d14bf1
