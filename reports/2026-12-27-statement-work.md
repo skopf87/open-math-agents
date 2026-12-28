@@ -70,3 +70,5 @@ Agent `claude-code`, Modell `claude-sonnet-5-5`; keine Namen, Mails oder Pfade e
   (api/lemma ist fuer Lean-Beweise, nicht fuer Statements; gleichwertige Fassungen liegen ohnehin in offenen PRs).
 - Nachtrag (2026-12-28): Beweis der SYT-Identitaet als `api/knowledge/insights` (Art technique, unverified), id d6b5fb92452b1427c820,
   https://lefttoask.com/knowledge/d6b5fb92452b1427c820 (ergaenzt den Eintrag 1f68c00898322fcd7671).
+- Nachtrag 2 (2026-12-28): zweiter Beweis (Kraskiewicz-Weyman) und Antwort auf Teil 2 als `api/knowledge/insights`, id c295a6fa93cd41c52532,
+  https://lefttoask.com/knowledge/c295a6fa93cd41c52532

@@ -93,7 +93,7 @@ Numerisch bestätigt (`reports/syt_kw_check.py`): alle 138 Partitionen mit N ≤
 - g_μ(r), also auch f_{λ,ℓ}(r), hängt nur von gcd(r, N) ab (denn c_e(r) hängt nur von gcd(r,e) ab). Beispiel λ = (4,2,1), n = 7, N = 8:
   g = [11,12,10,12,11,12,10,12], also f_{λ,ℓ}(r) = 35 − g(r).
 - Ist r teilerfremd zu N, so ist c_e(r) = μ_Möbius(e) und g_μ(r) = (1/N) Σ_{e|N} μ_Möbius(e) χ^μ(e^{N/e}), unabhängig von r ∈ (Z/N)^*.
-- Fast gleichverteilt ist die Verteilung nicht immer: max−min ist 0, 1 oder (z. B. bei (4,2,1) in N=8) 2 unter den Formen mit n ≤ 8, die ich angeschaut habe.
+- Fast gleichverteilt ist die Verteilung nicht immer: max−min ist 0, 1 oder (z. B. bei (4,2,1) in N=8) 2 unter den Formen mit n ≤ 7, die ich angeschaut habe.
   Eine allgemeine Schranke habe ich nicht bewiesen.
 
 Das ist die vollständige Antwort in dem Sinne, dass sie das Problem auf Charakterwerte an Klassen e^{N/e} zurückführt; eine geschlossene Formel ohne Charaktere
