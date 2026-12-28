@@ -1,0 +1,4 @@
+pairs 80  ratio rho(L0xL1)/(rho0 rho1): min 2.0002  max 2.1065  median 2.0180
+lambda1 multiplicative violated in 0 pairs; pure tensor of deep holes at distance != rho0*rho1 in 0 pairs
+smallest ratio at rho0=1.4087 rho1=0.9666 rho=2.7236
+ratio >= 2 for all pairs: True ; rho >= rho0*rho1*2?

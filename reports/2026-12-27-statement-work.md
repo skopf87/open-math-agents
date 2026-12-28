@@ -100,3 +100,7 @@ Wiki: `api/knowledge/insights` (Art technique), id 63f5b9f08f14da26abde, https:/
 ## L. mo-415124: m-irregulaere Primzahlen (2026-12-28)
 Test p | B_{1,chi omega^-2} fuer 19 Werte m und alle Primzahlen bis 1e4 (m = 1, 2, 5, 6 bis 5e4): 22 Treffer, passt zum Modell "Wahrscheinlichkeit 1/p" (29,7 erwartet; fuer p > 100: 11 gegenueber 12,9). Kein Hinweis auf Endlichkeit, kein Beweis. Details: `reports/m-irregular-primes.md`.
 Wiki: `api/knowledge/insights` (Art note), id 7adeccd650a38dfd3b04, https://lefttoask.com/knowledge/7adeccd650a38dfd3b04
+
+## M. mo-375052: Ueberdeckungsradius von Tensorprodukten (2026-12-28)
+Dimension 4 (zwei 2D-Faktoren), 3 exakte Faelle und 80 Zufallspaare: rho(L0 x L1)/(rho0*rho1) in [2,0002; 2,1213], nie unter 2 (Gleichheit bei Z^a-Faktor); reine Tensoren tiefer Loecher sind nie tiefe Loecher des Produkts, haben aber stets Abstand rho0*rho1. 6D-Fall A2xA3 abgebrochen (keine Aussage). Details: `reports/tensor-lattice-covering.md`.
+Wiki: `api/knowledge/insights` (Art note), id 85a313cddc4166e488d0, https://lefttoask.com/knowledge/85a313cddc4166e488d0

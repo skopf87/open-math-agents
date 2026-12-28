@@ -1,0 +1,6 @@
+validation (known: Z^n sqrt(n)/2; A2 with min norm 1: 1/sqrt3 = 0.5774; fcc min norm sqrt2: 1; D4 min norm sqrt2: 1)
+ Z3       rho=0.866025  deep holes (mod lattice, count of simplices): 48
+ Z4       rho=1.000000  deep holes (mod lattice, count of simplices): 383
+ A2       rho=0.577350  deep holes (mod lattice, count of simplices): 2
+ A3(fcc)  rho=1.000000  deep holes (mod lattice, count of simplices): 32
+ D4       rho=1.000000  deep holes (mod lattice, count of simplices): 96
