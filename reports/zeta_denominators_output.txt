@@ -1,0 +1,32 @@
+# Teil 1: quadratische Koerper (Lauf 1, exakt ueber verallgemeinerte Bernoulli-Zahlen; die Zeilen fuer d>=3 in diesem Lauf sind wegen eines Typvergleichs im Skript leer und wurden in Lauf 2 neu berechnet)
+d k  fields   M=2^d*w_{dk}(Q)   lcm(den)   M/lcm   fail(w_{dk}(Q) alone)   non-rational/non-integer
+2 2 1216 960 60 16 0 0 
+2 4 1216 1920 120 16 0 0 
+2 6 1216 262080 16380 16 0 0 
+2 8 1216 65280 4080 16 0 0 
+2 10 1216 52800 3300 16 0 0 
+2 12 1216 524160 32760 16 0 0 
+
+# Teil 2: Grade 3, 4, 5 (Lauf 2, PARI lfun + Rationalrekonstruktion)
+field counts: {(3, 'C3'): 24, (3, 'S3'): 203, (4, 'C4'): 10, (4, 'V4'): 13, (4, 'D4'): 57, (4, 'A4'): 4, (4, 'S4'): 44, (5, 'C5'): 3, (5, 'D5'): 1}
+d k  fields   M=2^d*w_{dk}(Q)   lcm(den)   M/lcm   fail(w_{dk}(Q) alone)   non-rational/non-integer
+3 2 227 4032 63 64 0 0 
+3 4 227 524160 8190 64 0 0 
+3 6 227 229824 3591 64 0 0 
+3 8 227 1048320 16380 64 0 0 
+3 10 227 1374912 21483 64 0 0 
+3 12 227 1105453440 17272710 64 0 0 
+4 2 128 7680 30 256 0 0 
+4 4 128 261120 1020 256 0 0 
+4 6 128 2096640 8190 256 0 0 
+4 8 128 522240 2040 256 0 0 
+4 10 128 17318400 1650 10496 0 0 
+4 12 128 71285760 278460 256 0 0 
+5 2 4 8448 33 256 0 0 
+5 4 4 422400 825 512 0 0 
+5 6 4 5499648 21483 256 0 0 
+5 8 4 34636800 825 41984 0 0 
+5 10 4 8448 33 256 0 0 
+5 12 4 218061043200 6981975 31232 0 0 
+
+# Teil 3: zyklischer Quartik x^4-82x^2+1025 (Fuehrer 41), k=10: zeta_K(-9) hat Nenner 1353 = 3*11*41

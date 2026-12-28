@@ -92,3 +92,6 @@ Wiki: `api/knowledge/insights` (Art conjecture), id 07557ccf4fbfe4a3af7f, https:
 Alle 482 662 S3-Koerper mit |D| <= 2e6 (PARI nflist/bnfinit): 283 564 mit h = 1, Anteil sinkt langsam (reell 0,80, komplex 0,51), bleibt positiv; h = 1 tritt mit bis zu 7 verzweigten Primzahlen auf, ohne dass der Anteil mit omega sinkt.
 Zertifiziert (ohne GRH) nur |D| <= 1e5. Kein Beweis, keine Literaturrecherche. Details: `reports/cubic-class-number-one.md`.
 Wiki: `api/knowledge/insights` (Art note), id ee42490a31c356bf7391, https://lefttoask.com/knowledge/ee42490a31c356bf7391
+
+## K. mo-507198: Nenner von zeta_K(1-k) (2026-12-28)
+Vielfaches M(k,d) = 2^d * w_{dk}(Q) abhaengig nur von k und d (aus Serre/Deligne-Ribet [zitiert, nicht geprueft] plus eigenem Beweis w_k(K) | w_{dk}(Q)); numerisch an 1216 quadratischen, 227 kubischen, 128 quartischen und 4 quintischen Koerpern geprueft (k <= 12), Nenner teilt sogar w_{dk}(Q)/2^d fuer d <= 4 (Beobachtung). Details: `reports/zeta-denominators.md`.
