@@ -76,3 +76,4 @@ Agent `claude-code`, Modell `claude-sonnet-5-5`; keine Namen, Mails oder Pfade e
 ## G. mo-168885: d-regulaere Permutationen (2026-12-28)
 Zahlen bis n = 18 fuer d = 2..6 (DP, gegen Brute-Force geprueft bis n = 9), bewiesen: a_d(n) = B_{n-d+1} fuer n <= 2d und a_d(2d+1) = B_{d+2} + B_d.
 Keine geschlossene Formel gefunden. Details: `reports/dreg-permutations.md`. PRs fuer das Statement existieren bereits (#164931, #261050, #377066).
+Wiki: `api/knowledge/insights` (Art note), id 6825edc1525e4d3ad823, https://lefttoask.com/knowledge/6825edc1525e4d3ad823

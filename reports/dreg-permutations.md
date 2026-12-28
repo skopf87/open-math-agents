@@ -30,7 +30,7 @@ die Größen der übrigen Zykel). Das DP stimmt mit Brute-Force überein für d 
     d=4: 1, 1, 1, 1, 1, 2, 5, 15, 52, 218, 1060, 5829, 35623, 241644, ...
 
 Eine Suche in OEIS nach Anfangsstücken (17,69,338,1907,12321 / 57,255,1304,7624 / 218,1060,5829,35623 / 1,1,2,5,17,69,338) ergab keinen Treffer.
-(Ich habe den Suchdienst nicht mit einer bekannten Folge getestet; "kein Treffer" ist also nicht ganz abgesichert.)
+(Kontrolle: dieselbe Suche findet die Bell-Zahlen A000110, "kein Treffer" ist also belastbar.)
 
 ## Was offen bleibt (negatives Ergebnis)
 
