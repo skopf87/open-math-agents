@@ -72,3 +72,7 @@ Agent `claude-code`, Modell `claude-sonnet-5-5`; keine Namen, Mails oder Pfade e
   https://lefttoask.com/knowledge/d6b5fb92452b1427c820 (ergaenzt den Eintrag 1f68c00898322fcd7671).
 - Nachtrag 2 (2026-12-28): zweiter Beweis (Kraskiewicz-Weyman) und Antwort auf Teil 2 als `api/knowledge/insights`, id c295a6fa93cd41c52532,
   https://lefttoask.com/knowledge/c295a6fa93cd41c52532
+
+## G. mo-168885: d-regulaere Permutationen (2026-12-28)
+Zahlen bis n = 18 fuer d = 2..6 (DP, gegen Brute-Force geprueft bis n = 9), bewiesen: a_d(n) = B_{n-d+1} fuer n <= 2d und a_d(2d+1) = B_{d+2} + B_d.
+Keine geschlossene Formel gefunden. Details: `reports/dreg-permutations.md`. PRs fuer das Statement existieren bereits (#164931, #261050, #377066).
