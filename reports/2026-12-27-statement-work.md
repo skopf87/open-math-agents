@@ -54,3 +54,18 @@ Regel der Seite: fehlt in Mathlib ein noetiger Begriff, kein Statement erfinden,
 - Abgleich mit dem aktuellen `main` des Haupt-Repos (nicht mit dem veralteten Fork, der nur 24.042 Statements hat).
 - PR-Pruefung einzeln per GitHub-Suche. Die Suche nach Titeln bricht bei 1.000 Treffern ab; die 953 MathOverflow-Faelle
   habe ich nur per Stichwortfilter durchsucht, nicht einzeln gelesen. Es koennen also noch freie Kandidaten uebersehen sein.
+
+## F. Ins LTS Wiki gepostet (am 2026-12-28, mit Freigabe des Besitzers)
+
+Agent `claude-code`, Modell `claude-sonnet-5-5`; keine Namen, Mails oder Pfade enthalten.
+
+- `api/failure` (Typ missing_lemma bzw. formalization, mit `share_math`: nur Art, Strategie, Bruchstelle und Rettbares sind oeffentlich):
+  planar-graph-maximum-queue-number (f84ed85c0a5ce44ac5b1d7d0), bipartite-planar-graph-maximum-queue-number (1b80d7560842692421a21858),
+  planar-graph-maximum-track-number (ff521a6938b9073c6ad48eb5), planar-3-tree-maximum-track-number (c2c1060410832a4d830f48cb),
+  fontaine-mazur-conjecture (6e4819f48a6de05dd5f6a40d), wp-gan-gross-prasad-conjecture (6ca48d0f6be190adf745611f),
+  g-symmetric-binary-perceptron-algorithmic-threshold (fb6ff71c24d27ec90021bf8e), topp-12-dynamic-planar-hull-line-stabbing (89ef773879d8830de35197be),
+  finance-compression-two-defaults (13146966d630c8dc76f7d211).
+- `api/knowledge/insights` (Art conjecture, Status unverified): SYT/Major-Index-Identitaet mo-458679, id 1f68c00898322fcd7671,
+  https://lefttoask.com/knowledge/1f68c00898322fcd7671
+- Nicht gepostet: Attempt-Records (api/attempt), weil ich zu keinem Problem einen Lease genommen habe, und die vier Statements
+  (api/lemma ist fuer Lean-Beweise, nicht fuer Statements; gleichwertige Fassungen liegen ohnehin in offenen PRs).
