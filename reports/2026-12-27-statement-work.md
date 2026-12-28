@@ -14,17 +14,15 @@ ins Haupt-Repo geschickt; es ist nur in diesem Fork (Branch `claude/dazzling-hop
 
 Ergebnis: gleichwertige Fassungen anderer warten schon. Einreichen wäre doppelt, daher nicht eingereicht.
 
-## B. Numerisches Ergebnis (positiv): MathOverflow 458679
+## B. Ergebnis (positiv, bewiesen): MathOverflow 458679
 
-Behauptung (Fragesteller hat nur einen "sehr indirekten Beweis"): fuer jede Partition lambda von n und jedes r in 0..n gilt
+Behauptung: fuer jede Partition lambda von n und jedes r in 0..n gilt
 d_lambda = Summe ueber addierbare Zellen a von |{T in SYT(lambda+a) : maj(T) = r mod (n+1)}|.
-Geprueft mit `reports/syt_maj_check.py` fuer alle 271 Partitionen mit n <= 12 und alle Reste r: **0 Gegenbeispiele**.
-Das ist Evidenz, kein Beweis. Beweisansatz (nicht ausgefuehrt): Wegen der Verzweigungsregel ist die Summe der Anzahlen
-(n+1)*d_lambda, die Behauptung heisst also Gleichverteilung der Reste, d.h. Verschwinden der Summe ueber a von
-F_{lambda+a}(zeta) fuer jede (n+1)-te Einheitswurzel zeta != 1, mit der q-Hakenformel. Fuer zeta primitiv der Ordnung n+1
-sind nur Hakenformen relevant, und deren Vorzeichen (-1)^Beinlaenge heben sich paarweise auf; die uebrigen Ordnungen d | n+1
-bleiben offen.
-Statement-Stand: PRs #131498 und #261533 existieren bereits.
+**Bewiesen (Papierbeweis, `reports/syt-identity-proof.md`)**: Aus Stanleys Satz (Hauptspezialisierung) und der Pieri-Regel folgt
+die Polynomidentitaet Summe_a F_{lambda+a}(q) = [n+1]_q * F_lambda(q); an jeder (n+1)-ten Einheitswurzel != 1 verschwindet [n+1]_q,
+und die inverse Fouriertransformation auf Z/(n+1) gibt die Gleichverteilung. Exakt nachgerechnet fuer alle Partitionen mit n <= 11
+(`reports/syt_polynomial_check.py`), die Aussage selbst fuer n <= 12 (`reports/syt_maj_check.py`). Kein Lean-Beweis.
+Statement-Stand: PRs #131498 und #261533 existieren bereits. Der fruehere "offene" Teil (Ordnungen d | n+1) ist damit erledigt.
 
 ## C. Kandidaten, zu denen bereits offene PRs existieren (nicht bearbeitet)
 
