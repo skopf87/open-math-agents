@@ -1,0 +1,4 @@
+m=1  primes<=50000: 2 hits, sum 1/p = 1.81, non-integral cases: 0  hits: [149, 241]
+m=2  primes<=50000: 1 hits, sum 1/p = 1.81, non-integral cases: 0  hits: [1019]
+m=5  primes<=50000: 2 hits, sum 1/p = 1.61, non-integral cases: 0  hits: [109, 733]
+m=6  primes<=50000: 1 hits, sum 1/p = 1.81, non-integral cases: 0  hits: [1097]

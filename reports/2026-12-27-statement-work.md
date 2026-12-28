@@ -96,3 +96,7 @@ Wiki: `api/knowledge/insights` (Art note), id ee42490a31c356bf7391, https://left
 ## K. mo-507198: Nenner von zeta_K(1-k) (2026-12-28)
 Vielfaches M(k,d) = 2^d * w_{dk}(Q) abhaengig nur von k und d (aus Serre/Deligne-Ribet [zitiert, nicht geprueft] plus eigenem Beweis w_k(K) | w_{dk}(Q)); numerisch an 1216 quadratischen, 227 kubischen, 128 quartischen und 4 quintischen Koerpern geprueft (k <= 12), Nenner teilt sogar w_{dk}(Q)/2^d fuer d <= 4 (Beobachtung). Details: `reports/zeta-denominators.md`.
 Wiki: `api/knowledge/insights` (Art technique), id 63f5b9f08f14da26abde, https://lefttoask.com/knowledge/63f5b9f08f14da26abde
+
+## L. mo-415124: m-irregulaere Primzahlen (2026-12-28)
+Test p | B_{1,chi omega^-2} fuer 19 Werte m und alle Primzahlen bis 1e4 (m = 1, 2, 5, 6 bis 5e4): 22 Treffer, passt zum Modell "Wahrscheinlichkeit 1/p" (29,7 erwartet; fuer p > 100: 11 gegenueber 12,9). Kein Hinweis auf Endlichkeit, kein Beweis. Details: `reports/m-irregular-primes.md`.
+Wiki: `api/knowledge/insights` (Art note), id 7adeccd650a38dfd3b04, https://lefttoask.com/knowledge/7adeccd650a38dfd3b04
