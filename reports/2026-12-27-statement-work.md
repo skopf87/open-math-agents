@@ -87,3 +87,8 @@ Wiki: `api/knowledge/insights` (Art technique), id b29448ab33d0845bdd45, https:/
 Alle Graphen bis n = 19 (4 504 607 Stueck bei n = 19) mit plantri erzeugt und gezaehlt. Maximum = Bipyramide, f(n) = (2^(n-2) + 2(-1)^n)/6 + [n gerade]; fuer n = 6..17 eindeutig. Nur numerisch,
 kein Beweis fuer alle n, Literatur nicht gesucht. Details: `reports/four-colourings-triangulations.md`. PRs fuer das Statement existieren bereits.
 Wiki: `api/knowledge/insights` (Art conjecture), id 07557ccf4fbfe4a3af7f, https://lefttoask.com/knowledge/07557ccf4fbfe4a3af7f
+
+## J. mo-513451: Klassenzahl eins bei nicht-galoisschen kubischen Koerpern (2026-12-28)
+Alle 482 662 S3-Koerper mit |D| <= 2e6 (PARI nflist/bnfinit): 283 564 mit h = 1, Anteil sinkt langsam (reell 0,80, komplex 0,51), bleibt positiv; h = 1 tritt mit bis zu 7 verzweigten Primzahlen auf, ohne dass der Anteil mit omega sinkt.
+Zertifiziert (ohne GRH) nur |D| <= 1e5. Kein Beweis, keine Literaturrecherche. Details: `reports/cubic-class-number-one.md`.
+Wiki: `api/knowledge/insights` (Art note), id ee42490a31c356bf7391, https://lefttoask.com/knowledge/ee42490a31c356bf7391
