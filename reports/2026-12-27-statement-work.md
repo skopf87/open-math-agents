@@ -112,3 +112,8 @@ Wiki: `api/knowledge/insights` (Art note), id 3ab8ef656f1be5d14bf1, https://left
 ## O. mo-141822: Benford-Gesetz fuer Potenzen (2026-12-28)
 Fuer X ~ N(0,1) faellt die Abweichung von Benford fuer |X|^alpha wie exp(-pi^2 alpha / (2 ln 10)) = exp(-2,143 alpha) (Mellin-Transformierte), fuer Exp(1) wie exp(-4,29 alpha); numerisch mit 50 Stellen bestaetigt. Alpha = 3 genuegt fuer Abweichung < 1e-3 bei der Normalverteilung. Details: `reports/benford-powers.md`.
 Wiki: `api/knowledge/insights` (Art note), id 38963bafff8b55cd8ab0, https://lefttoask.com/knowledge/38963bafff8b55cd8ab0
+
+## P. mo-446163: Numerische Fortsetzung / Grenzwert (2026-12-28)
+Diagonale Pade-Naeherungen fuer tanh(g(t-t0)): Fehler faellt geometrisch in N (g=1: N=32 -> 1e-13 bei 120 Stellen), braucht aber Koeffizienten mit 60-120 Stellen; in doppelter Genauigkeit scheitert es ab N ~ 16-24. Nur tanh-Familie, andere Verfahren nicht verglichen. Details: `reports/pade-analytic-continuation.md`.
+Wiki: `api/knowledge/insights` (Art note), id 9251348a20d37a73429b, https://lefttoask.com/knowledge/9251348a20d37a73429b
+Korrektur (Genauigkeit bei 15 Stellen): id 5f56456283a11da4986b, https://lefttoask.com/knowledge/5f56456283a11da4986b
